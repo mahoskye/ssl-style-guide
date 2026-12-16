@@ -101,13 +101,15 @@ Apply changes in this priority order (or focus on `[goal]` if specified):
 <!-- /rules -->
 
 **Control Flow:**
-<!-- rules: id=prefer_exitcase,exitcase_last_in_branch,no_direct_procedure_calls,doproc_for_same_file_procedures,doproc_in_class,field_access_via_me -->
+<!-- rules: id=prefer_exitcase,exitcase_last_in_branch,no_direct_procedure_calls,doproc_for_same_file_procedures,doproc_args_not_array_literal,doproc_in_class,field_access_via_me,iif_guard_ineffective -->
 - End each `:CASE` / `:OTHERWISE` block with `:EXITCASE;` unless multi-match behavior is intentional.
 - `:EXITCASE` must be the last statement of its `:CASE`/`:OTHERWISE` branch, directly in the branch body; one nested inside `:IF`, or followed by another statement, is a compile error.
 - Do not call custom script procedures directly as `MyProc()`.
 - Use `DoProc("ProcName", {args})` for same-file script procedures.
+- When you name a same-file procedure with a string literal, write its arguments as an array literal in the `DoProc` call, as in `DoProc("Run", {sId, nCount})`; `DoProc("Run", aArgs)`, with the array in a variable, does not compile.
 - Do not call `DoProc` with a bare procedure name inside class methods; it is a compile-time error. Use `Me:Method()` or `Base:Method()`.
 - Inside class methods, access fields through `Me:fieldName` or `Base:fieldName`.
+- Do not use the condition of an `IIf` to guard a read in its value arguments: both are evaluated, so `IIf(Empty(aRows), 0, aRows[1, 1])` raises when `aRows` is empty. Test with `:IF` and read inside it.
 <!-- /rules -->
 
 A bare identifier inside a class method never touches a field: it follows

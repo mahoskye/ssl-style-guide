@@ -156,7 +156,9 @@ export type SslInput = ({ code: string } | { file: string }) & {
  * From v0.29.0 script_size_ceiling is a warning, not an advisory: a file
  * over 50 KB (51,200 bytes, line endings included), every file type
  * measured, is past the limit the style guide sets; it reports once on
- * line 1.
+ * line 1. doproc_args_not_array_literal (v0.32.0) is an error, so it
+ * flips `valid`: the script does not compile. iif_guard_ineffective
+ * (v0.33.0) is a warning.
  * hungarian_type_mismatch reports a name whose prefix promises one type
  * over an expression producing another. --strict adds the three checks
  * an editor withholds because a human mid-edit has names that are
@@ -205,6 +207,12 @@ function isDataSourcePath(file: string): boolean {
  * but only when the input is classified as a data source: a .ds/.ds.txt
  * path, or --ds (since starlims-lsp v0.25.0, content alone no longer
  * decides it). Inline code has no extension, so isDataSource sets --ds.
+ *
+ * Resolves with exit code 1 and the reason on stderr when the input could
+ * not be read or, since v0.35.0, is not UTF-8 text (an invalid byte
+ * sequence or a NUL byte); older binaries replaced such bytes and exited
+ * 0. stdout is then empty, or cut short if writing it failed, so callers
+ * must not use it.
  */
 export async function formatSsl(input: SslInput): Promise<LspRunResult> {
   const dsFlag = input.isDataSource ? ["--ds"] : [];

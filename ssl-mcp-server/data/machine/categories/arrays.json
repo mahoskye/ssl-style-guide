@@ -16,6 +16,7 @@
     "Index an array with a whole number only: a fractional index raises at run time, and division gives a whole number only when it divides evenly, so wrap a computed index in Integer() or otherwise guarantee a whole number."
   ],
   "avoid": [
+    "Do not use the condition of an IIf to guard a read in its value arguments: both are evaluated, so IIf(Empty(aRows), 0, aRows[1, 1]) raises when aRows is empty. Test with :IF and read inside it.",
     "Do not pass NIL as the target array to mutating array helpers."
   ],
   "elements": [

@@ -42,8 +42,12 @@ One test file per unit under test, named `<UnitName>Tests.ssl`, holding:
 
 Call the test file's own procedures as these rules say:
 
-<!-- rules: id=doproc_for_same_file_procedures,no_direct_procedure_calls,bare_calls_are_builtins wrap=72 -->
+<!-- rules: id=doproc_for_same_file_procedures,doproc_args_not_array_literal,no_direct_procedure_calls,bare_calls_are_builtins wrap=72 -->
 - Use `DoProc("ProcName", {args})` for same-file script procedures.
+- When you name a same-file procedure with a string literal, write its
+  arguments as an array literal in the `DoProc` call, as in
+  `DoProc("Run", {sId, nCount})`; `DoProc("Run", aArgs)`, with the array
+  in a variable, does not compile.
 - Do not call custom script procedures directly as `MyProc()`.
 - A bare `Name(...)` call always means a built-in function, in scripts
   and classes alike; any other name stops the script from compiling with

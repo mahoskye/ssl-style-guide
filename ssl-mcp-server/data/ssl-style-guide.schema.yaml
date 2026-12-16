@@ -970,7 +970,7 @@ ssl_style_guide:
     level: authoritative
     signature:
       begin: :CLASS [Name];
-      inherit: :INHERIT Category.ClassName;  # a plain name is a compile-time error
+      inherit: :INHERIT Category.ClassName;  # a plain or quoted name is a compile-time error
       members:
       - :DECLARE ...;
       - :PROCEDURE ...;
@@ -1637,6 +1637,9 @@ ssl_style_guide:
             expression is not checked at compile time, so tooling may warn on
             such calls in class methods but should not report the compile error.
             ExecFunction has no class-method restriction in any form.
+        - rule: doproc_args_not_array_literal
+          severity: error
+          message: "DoProc with a same-file procedure name as a string literal takes its arguments only as an array literal, {arg1, arg2}. A variable, a call or an empty position there is a compile-time error."
         - rule: constructor_return_value
           message: ":RETURN inside a Constructor cannot return a value."
     # END GENERATED lints.compile_errors
@@ -1694,7 +1697,7 @@ ssl_style_guide:
         message: "Underscore-prefixed members (_name) are excluded from reflection — this is the SSL private convention."
       - rule: inherit_qualified_name
         severity: error
-        message: ":INHERIT requires the full Category.ClassName of the parent class. A plain name is a compile-time error: Specify the full name of the class in :INHERIT : categoryname.scriptname!"
+        message: ":INHERIT requires the full Category.ClassName of the parent class. A plain name is a compile-time error: Specify the full name of the class in :INHERIT : categoryname.scriptname! A quoted name does not compile either."
       - rule: max_params_warning
         threshold: 20
         severity: warning
@@ -1800,7 +1803,7 @@ ssl_style_guide:
       Recommended conventional order: :PARAMETERS, :DEFAULT, :INCLUDE, :PUBLIC, :DECLARE.
     class_modules:
       - :CLASS [ClassName];
-      - :INHERIT Category.ClassName; (optional — must precede :DECLARE; a plain name does not compile)
+      - :INHERIT Category.ClassName; (optional — must precede :DECLARE; a plain or quoted name does not compile)
       - :DECLARE class_fields; (must follow :INHERIT, must precede methods)
       - :PROCEDURE regular_methods;
       - :PROCEDURE Constructor; (last by convention; declaring it first compiles and runs the same way)

@@ -51,6 +51,21 @@ info. `increment_as_statement` is a warning when the same statement
 increments that variable again or reads it. With `--info`, the loop idioms
 `:WHILE ++i <= n;` and `:WHILE (i += 1) <= n;` now draw an info finding.
 
+Between v0.29.0 and v0.35.0, more code that does not compile makes `valid`
+false. `doproc_args_not_array_literal` is a new error code:
+`DoProc("Name", aArgs)`, a same-file name written as a string literal with
+its arguments in a variable, stops the script from compiling.
+`unexpected_token` reports junk after a block keyword (`:ENDIF 1;`),
+malformed `:PROCEDURE` headers, malformed declaration lists
+(`:DECLARE nA nB;`) and a missing or extra name after `:CLASS`, `:REGION`,
+`:INHERIT` or `:INCLUDE`. `inherit_qualified_name` reports a quoted parent.
+`iif_guard_ineffective` is a new warning on an `IIf` whose condition tests
+the value its own argument reads. Some false positives are gone:
+`comment_swallows_code` on lines commented out with `/*/`, `unused_variable`
+on a variable read only in a code block, `nil_method_call` behind a guard in
+parentheses, checks for a built-in on a method that shares its name, and
+`visibility_annotation_usage` on the `/*@private;` of a raise-only helper.
+
 `ssl_format` formats whole files. On legacy SSL that is not a small
 change — in measurements on real files, most changed under the formatter
 and most had more than half their lines rewritten — so agents are told to
@@ -61,6 +76,14 @@ formatter contract, and held on every set of files measured against
 v0.24.0 — so an input that comes back flagged as unstable indicates a
 formatter bug, and the note tells the caller to report it rather than
 loop chasing a fixed point.
+
+From v0.35.0 the formatter's SQL layout keeps the closing quote of a string
+continued with `+` on the last line of its text, so a name built as
+`"... FROM log_" + sYear` is no longer split, and it keeps the author's
+casing for a name after a `.` or `AS`. It also refuses input that is not
+UTF-8, with exit code 1: `ssl_format` returns that error and no text. Earlier
+versions replaced each such byte and reported success. Convert the file to
+UTF-8 first.
 
 Both tools follow the starlims-lsp CLI contract that v0.25.0 wrote down.
 A file argument is passed after `--`, so a path that starts with a dash is
@@ -81,7 +104,7 @@ The `ssl_diagnose` and `ssl_format` tools require the `starlims-lsp` binary
 in `bin/lsp/` (gitignored — binaries are not tracked in this repository).
 `bun run fetch-lsp` downloads the release pinned in `lsp-version.json` for
 the current platform; add `--all` for every platform, or pass a tag
-(`bun run fetch-lsp v0.29.0`) to fetch that version and move the pin.
+(`bun run fetch-lsp v0.35.0`) to fetch that version and move the pin.
 Maintainers with a sibling `starlims-lsp` checkout can build instead with
 `bun run bundle-lsp` (requires Go), or `bun run bundle-lsp --copy` to copy
 already-built binaries.

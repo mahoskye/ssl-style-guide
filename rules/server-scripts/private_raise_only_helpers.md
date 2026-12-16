@@ -21,6 +21,9 @@ verification:
     Kept from the schema's raise_error_doctrine, which states it word for
     word. The agent guide's placement doctrine and the server-script baseline
     (the one required exception to unannotated procedures) say the same.
+    Enforced by review: starlims-lsp does not report a raise-only helper that
+    lacks `/*@private;`. From v0.32.0 its visibility_annotation_usage note
+    only leaves alone one that has it (see prefer_unannotated_procedures).
 ---
 
 ## Rationale

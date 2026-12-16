@@ -30,6 +30,14 @@ Entries before this file existed are reconstructed from the release commits.
 - A shared `simplicity` partial in the developer, planner, reviewer and
   handoff agents. The reviewer reports excess as findings and refutes them
   by looking for the caller that would need the code.
+- `doproc_args_not_array_literal` (error): with a same-file procedure name as
+  a string literal, `DoProc` takes its arguments only as an array literal. It
+  is enforced by the LSP diagnostic of the same name and is a new entry in
+  the schema's `lints.compile_errors`.
+- `iif_guard_ineffective` (warning): the condition of an `IIf` does not guard
+  a read in its value arguments, because both are evaluated. It is enforced
+  by the LSP diagnostic of the same name. `check_alen_before_index` stays
+  with the reviewer and points to it.
 
 ### Changed
 - Script size is a limit, not only a review trigger (program decision 0006):
@@ -64,6 +72,32 @@ Entries before this file existed are reconstructed from the release commits.
   `lsp:diag.script_size_ceiling`, and the schema gains
   `lints.style_rules.script_size_ceiling` with `max_script_bytes: 51200`,
   which the LSP catalog entry refers to.
+- The MCP server pins starlims-lsp v0.35.0 (#147, #148). The CLI flags and
+  JSON fields are unchanged.
+  - `ssl_diagnose` makes `valid` false for more code that does not compile:
+    the new error `doproc_args_not_array_literal` (`DoProc("Name", aArgs)`),
+    more statement shapes under `unexpected_token`, and a quoted `:INHERIT`
+    parent under `inherit_qualified_name`. `iif_guard_ineffective` is a new
+    warning. False positives are gone from `comment_swallows_code` (lines
+    commented out with `/*/`), `unused_variable` (a read inside a code
+    block), `nil_method_call` (a guard in parentheses) and the checks that
+    took a method named like a built-in for the built-in, and
+    `visibility_annotation_usage` leaves the `/*@private;` of a raise-only
+    helper alone.
+  - `ssl_format` output changes for SQL inside strings: a string continued
+    with `+` keeps its closing quote on the last line of the text, tokens
+    such as `#Work` and `[Order-Date]` are not split or joined, names after a
+    `.` or `AS` keep the author's casing, and queries on a temporary table
+    are formatted.
+  - `ssl_format` returns an error for a file that is not UTF-8, where it used
+    to replace the characters it could not read. It now treats every non-zero
+    exit of the formatter as a failure, and no longer returns partial output
+    as a result.
+- `inherit_qualified_name` states that a quoted parent does not compile
+  either, in the rule, its schema message and the schema's class notes.
+- `prefer_unannotated_procedures`, `private_raise_only_helpers` and
+  `sql_identifier_case` describe what the pinned LSP reports and formats.
+  `check_alen_before_index` is now marked as verified on STARLIMS 12.
 
 ## MCP 1.17.2 — 2026-10-15
 

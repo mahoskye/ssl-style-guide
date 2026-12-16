@@ -32,6 +32,7 @@ categories:
       - branch_literal_target
       - prefer_positive_logic
       - no_nested_iif
+      - iif_guard_ineffective
       - limit_block_depth
       - return_early_on_invalid
       - begincase_for_multiway_choice
@@ -137,6 +138,7 @@ categories:
       - declare_arrays_before_use
       - skip_commas_adjacent
       - check_alen_before_index
+      - iif_guard_ineffective
       - array_index_whole_number
       - no_nil_target_array
       - array_literal_braces
@@ -189,6 +191,7 @@ categories:
       - parameters_first
       - default_after_parameters
       - doproc_for_same_file_procedures
+      - doproc_args_not_array_literal
       - execfunction_for_external_scripts
       - no_direct_procedure_calls
       - no_default_on_declare_line

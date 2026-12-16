@@ -89,6 +89,7 @@ lints:
           compile time, so tooling may warn on such calls in class methods
           but should not report the compile error. ExecFunction has no
           class-method restriction in any form.
+      - !rule doproc_args_not_array_literal
       - rule: constructor_return_value
         message: !rule constructor_return_value
   type_safety:

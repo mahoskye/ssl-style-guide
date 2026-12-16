@@ -11,6 +11,7 @@
     ":PARAMETERS must appear before any other statements in a script or procedure body.",
     ":DEFAULT must immediately follow :PARAMETERS.",
     "Use DoProc(\"ProcName\", {args}) for same-file script procedures.",
+    "When you name a same-file procedure with a string literal, write its arguments as an array literal in the DoProc call, as in DoProc(\"Run\", {sId, nCount}); DoProc(\"Run\", aArgs), with the array in a variable, does not compile.",
     "Use ExecFunction(\"Category.Script\", {args}) or ExecFunction(\"Category.Script.Proc\", {args}) for external script entry points.",
     "Return the plain value when callers only use the value; use a success/failure envelope only when a caller branches on the outcome, and add no result field that no caller reads.",
     "Inline a local procedure that has one caller and hides less than its call costs to read; extract a procedure when it names a real step of the work or has a second caller."
