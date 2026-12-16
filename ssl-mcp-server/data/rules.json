@@ -9,7 +9,7 @@
     "classes",
     "naming"
   ],
-  "count": 297,
+  "count": 299,
   "rules": [
     {
       "id": "keyword_uppercase",
@@ -781,6 +781,59 @@
       "source": "rules/language/no_nested_iif.md"
     },
     {
+      "id": "iif_guard_ineffective",
+      "title": "An IIf condition does not guard its value arguments",
+      "domain": "language",
+      "status": "active",
+      "level": "authoritative",
+      "severity": "warning",
+      "applies_to": [
+        "server_script",
+        "class",
+        "ssl_data_source"
+      ],
+      "rule": "Do not use the condition of an `IIf` to guard a read in its value arguments: both are evaluated, so `IIf(Empty(aRows), 0, aRows[1, 1])` raises when `aRows` is empty. Test with `:IF` and read inside it.",
+      "rationale": "`IIf` is an ordinary function, so both value arguments are evaluated before it\nchooses one. A length, emptiness or `NIL` test in its condition looks like a\nguard and is not one: the call raises on exactly the input the test was\nwritten for, instead of returning the default. Rewriting an `:IF` as an `IIf`\ncan introduce the failure.",
+      "exceptions": "A condition that tests the element itself is safe, as in\n`IIf(Empty(aRow[1]), \"\", aRow[1])`, because the element exists either way.",
+      "examples": {
+        "good": [
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE GetOwnerName;\n\t:PARAMETERS sSampleId;\n\t:DECLARE aRows, sOwner;\n\n\taRows := SQLExecute(\"SELECT OwnerName FROM Samples WHERE SampleID = ?sSampleId?\");\n\tsOwner := \"\";\n\n\t:IF !Empty(aRows);\n\t\tsOwner := aRows[1, 1];\n\t:ENDIF;\n\n\t:RETURN sOwner;\n:ENDPROC;\n"
+          }
+        ],
+        "bad": [
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE GetOwnerName;\n\t:PARAMETERS sSampleId;\n\t:DECLARE aRows;\n\n\taRows := SQLExecute(\"SELECT OwnerName FROM Samples WHERE SampleID = ?sSampleId?\");\n\n\t:RETURN IIf(Empty(aRows), \"\", aRows[1, 1]);\n:ENDPROC;\n"
+          },
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE OwnerLabel;\n\t:PARAMETERS oOwner;\n\n\t:RETURN IIf(oOwner == NIL, \"Unassigned\", oOwner:displayName);\n:ENDPROC;\n"
+          }
+        ]
+      },
+      "enforced_by": [
+        "lsp:diag.iif_guard_ineffective"
+      ],
+      "categories": [
+        "arrays",
+        "control-flow"
+      ],
+      "related_elements": [
+        "IIf",
+        "Empty",
+        "ALen",
+        "IF"
+      ],
+      "schema_paths": [],
+      "aliases": [],
+      "issues": [
+        "#147"
+      ],
+      "source": "rules/language/iif_guard_ineffective.md"
+    },
+    {
       "id": "limit_block_depth",
       "title": "Limit block nesting to four levels",
       "domain": "language",
@@ -1434,7 +1487,7 @@
         "ssl_data_source"
       ],
       "rule": "Check `ALen` before reading an index from dynamic input.",
-      "rationale": "An index past the end raises. Input from a query or a caller can be shorter\nthan expected.",
+      "rationale": "An index past the end raises, and so does reading element 1 of an empty\narray, which is what a query that matches no rows returns. Input from a query\nor a caller can be shorter than expected. Make the check with `:IF`: as the\ncondition of an `IIf` it protects nothing (see `iif_guard_ineffective`).",
       "exceptions": null,
       "examples": {
         "good": [
@@ -3818,7 +3871,7 @@
         "ssl_data_source"
       ],
       "rule": "The C ternary `cond ? a : b`: use `IIf(bCondition, vTrue, vFalse)` (exactly three arguments; both branches are evaluated).",
-      "rationale": "SSL has no `?:` operator. `IIf` is an ordinary function, so both value\narguments are evaluated before it chooses one.",
+      "rationale": "SSL has no `?:` operator. `IIf` is an ordinary function, so both value\narguments are evaluated before it chooses one. Its condition therefore cannot\nguard a read in either argument (see `iif_guard_ineffective`).",
       "exceptions": null,
       "examples": {
         "good": [
@@ -5465,6 +5518,51 @@
       "aliases": [],
       "issues": [],
       "source": "rules/server-scripts/doproc_for_same_file_procedures.md"
+    },
+    {
+      "id": "doproc_args_not_array_literal",
+      "title": "DoProc arguments are an array literal when the name is a literal",
+      "domain": "server-scripts",
+      "status": "active",
+      "level": "authoritative",
+      "severity": "error",
+      "applies_to": [
+        "server_script"
+      ],
+      "rule": "When you name a same-file procedure with a string literal, write its arguments as an array literal in the `DoProc` call, as in `DoProc(\"Run\", {sId, nCount})`; `DoProc(\"Run\", aArgs)`, with the array in a variable, does not compile.",
+      "rationale": "A one-part literal name is bound to its procedure when the script compiles,\nand that form of the call takes its arguments only as `{...}`. Anything else\nin that position stops the whole script with `Invalid arguments for: doproc`,\nso no `:TRY` can catch it. The call is easy to write by mistake because it\ndiffers from `DoProc(sProcName, aArgs)`, which works, only in the quotes\naround the name.\n\nAn empty position fails the same way: write `DoProc(\"Run\")` or\n`DoProc(\"Run\", {sId})`, not `DoProc(\"Run\",)`.",
+      "exceptions": "A name held in a variable is resolved when the call runs, and that form takes\nany array. Use it only when the procedure or the argument list really is\nchosen at run time, and never with a name from untrusted input that has not\nbeen checked (see `validate_dynamic_call_targets`). `ExecFunction` and a\n`DoProc(\"Category.Script.Procedure\", aArgs)` call also take an array held in\na variable.",
+      "examples": {
+        "good": [
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE RunCheck;\n\t:PARAMETERS aCheck;\n\n\t:RETURN DoProc(\"CheckEqual\", {aCheck[1], aCheck[2]});\n:ENDPROC;\n\n:PROCEDURE CheckEqual;\n\t:PARAMETERS vExpected, vActual;\n\n\t:RETURN vExpected == vActual;\n:ENDPROC;\n"
+          }
+        ],
+        "bad": [
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE RunCheck;\n\t:PARAMETERS aCheck;\n\n\t:RETURN DoProc(\"CheckEqual\", aCheck);\n:ENDPROC;\n\n:PROCEDURE CheckEqual;\n\t:PARAMETERS vExpected, vActual;\n\n\t:RETURN vExpected == vActual;\n:ENDPROC;\n"
+          }
+        ]
+      },
+      "enforced_by": [
+        "lsp:diag.doproc_args_not_array_literal"
+      ],
+      "categories": [
+        "procedures"
+      ],
+      "related_elements": [
+        "DoProc"
+      ],
+      "schema_paths": [
+        "lints.compile_errors.rules"
+      ],
+      "aliases": [],
+      "issues": [
+        "#147"
+      ],
+      "source": "rules/server-scripts/doproc_args_not_array_literal.md"
     },
     {
       "id": "execfunction_for_external_scripts",
@@ -11834,8 +11932,8 @@
       "applies_to": [
         "class"
       ],
-      "rule": "Write `:INHERIT` with the full `Category.ClassName` of the parent class; a plain class name is a compile-time error.",
-      "rationale": "The parent is found by its full script name. A plain name fails when the class\ncompiles with `Specify the full name of the class in :INHERIT`.",
+      "rule": "Write `:INHERIT` with the full `Category.ClassName` of the parent class and no quotes; a plain class name or a quoted name is a compile-time error.",
+      "rationale": "The parent is found by its full script name. A plain name fails when the class\ncompiles with `Specify the full name of the class in :INHERIT`. The statement\ntakes an unquoted name, as `:INCLUDE` does, not the string that\n`CreateUdObject` and `ExecFunction` take, so a quoted parent does not compile\neither.",
       "exceptions": null,
       "examples": {
         "good": [
@@ -11848,6 +11946,10 @@
           {
             "lang": "ssl",
             "code": ":CLASS Counter;\n:INHERIT BaseCounter;\n:DECLARE nCount;\n\n:PROCEDURE Increment;\n\tBase:Increment();\n\tMe:nCount += 1;\n:ENDPROC;\n"
+          },
+          {
+            "lang": "ssl",
+            "code": ":CLASS Counter;\n:INHERIT \"Samples.BaseCounter\";\n:DECLARE nCount;\n\n:PROCEDURE Increment;\n\tBase:Increment();\n\tMe:nCount += 1;\n:ENDPROC;\n"
           }
         ]
       },

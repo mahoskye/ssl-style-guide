@@ -23,7 +23,8 @@ verification:
 ## Rationale
 
 SSL has no `?:` operator. `IIf` is an ordinary function, so both value
-arguments are evaluated before it chooses one.
+arguments are evaluated before it chooses one. Its condition therefore cannot
+guard a read in either argument (see `iif_guard_ineffective`).
 
 ## Examples
 

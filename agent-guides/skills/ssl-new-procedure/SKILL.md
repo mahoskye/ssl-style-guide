@@ -23,7 +23,7 @@ Generate a new SSL procedure skeleton using `$ARGUMENTS` (first token is the pro
    name unless the user explicitly wants to shadow the built-in.
 
 3. **Use these core SSL rules in the scaffold:**
-   <!-- rules: id=keyword_uppercase,statement_semicolon,no_semicolon_in_comment_text,indent_tabs_preferred,one_statement_per_line,equals_vs_strict_equals,parameters_first,default_after_parameters,declare_locals_at_start,doproc_for_same_file_procedures,try_requires_handler,single_catch_per_try,try_and_finally_bodies_not_empty,no_control_exit_in_finally wrap=80 -->
+   <!-- rules: id=keyword_uppercase,statement_semicolon,no_semicolon_in_comment_text,indent_tabs_preferred,one_statement_per_line,equals_vs_strict_equals,parameters_first,default_after_parameters,declare_locals_at_start,doproc_for_same_file_procedures,doproc_args_not_array_literal,try_requires_handler,single_catch_per_try,try_and_finally_bodies_not_empty,no_control_exit_in_finally wrap=80 -->
    - Colon-prefixed SSL keywords are uppercase and case-sensitive, for example
      `:IF` and `:BEGINCASE`.
    - Almost every SSL statement, including comments, must end with a semicolon.
@@ -39,6 +39,10 @@ Generate a new SSL procedure skeleton using `$ARGUMENTS` (first token is the pro
    - Declare locals at the start of the script or procedure; this is a style
      preference, because `:DECLARE` is valid anywhere a statement is.
    - Use `DoProc("ProcName", {args})` for same-file script procedures.
+   - When you name a same-file procedure with a string literal, write its
+     arguments as an array literal in the `DoProc` call, as in
+     `DoProc("Run", {sId, nCount})`; `DoProc("Run", aArgs)`, with the array in a
+     variable, does not compile.
    - `:TRY` requires at least one of `:CATCH` or `:FINALLY`; a bare
      `:TRY ... :ENDTRY` is invalid.
    - Only one `:CATCH` block is allowed per `:TRY`; there is no multi-catch.

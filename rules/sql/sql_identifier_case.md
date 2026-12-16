@@ -25,7 +25,10 @@ verification:
     ssl-format skill, the agent guide's SQL guidance #7 and quick reference,
     the schema's identifier_case comment and the compact reference's
     Identifier Casing section. The formatter's default (preserve) leaves
-    identifiers alone, so a reviewer catches hand-folded ones.
+    identifiers alone, from v0.35.0 also a name after a `.` or `AS` that is
+    spelled like a SQL keyword (`t.Key`, `AS Level`). It still uppercases such
+    a name with no qualifier (`year > 2000`), so a reviewer restores that one
+    and catches hand-folded names.
 issues: ["#63"]
 ---
 

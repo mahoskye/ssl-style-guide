@@ -17,9 +17,13 @@ verification:
   basis: convention
   note: >-
     Kept from the server-script baseline ("Naming And Formatting"). The
-    starlims-lsp info-tier diagnostic visibility_annotation_usage reports
-    every effective annotation, raise-only helpers included, so a reviewer
-    confirms the exception.
+    starlims-lsp info-tier diagnostic visibility_annotation_usage reports an
+    effective annotation, except (from v0.32.0) `/*@private;` on a procedure
+    with a RaiseError call that leaves it: one that no :TRY with a :CATCH, and
+    no legacy :ERROR handler, in that procedure catches. `/*@protected;` on
+    such a helper is still reported, and so is either annotation on a helper
+    that raises nothing itself and only lets an error from a call pass
+    through, so a reviewer confirms that last case.
 ---
 
 ## Rationale

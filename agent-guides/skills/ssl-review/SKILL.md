@@ -30,7 +30,7 @@ Review the SSL file at `$ARGUMENTS` (first token is the file path, optional seco
    <!-- /rules -->
 
 6. **Use these core SSL rules while reviewing** (for server scripts and class files):
-   <!-- rules: id=keyword_uppercase,statement_semicolon,no_semicolon_in_comment_text,parameters_first,default_after_parameters,declare_locals_at_start,indent_tabs_preferred,doproc_in_class,try_requires_handler,single_catch_per_try,try_and_finally_bodies_not_empty,no_control_exit_in_finally,begincase_requires_case,exitcase_last_in_branch,visibility_annotation_exact_form,visibility_annotation_form,one_statement_per_line,doproc_for_same_file_procedures,execfunction_for_external_scripts,sql_keyword_case,sql_identifier_case,prefer_exitcase,equals_vs_strict_equals -->
+   <!-- rules: id=keyword_uppercase,statement_semicolon,no_semicolon_in_comment_text,parameters_first,default_after_parameters,declare_locals_at_start,indent_tabs_preferred,doproc_in_class,try_requires_handler,single_catch_per_try,try_and_finally_bodies_not_empty,no_control_exit_in_finally,begincase_requires_case,exitcase_last_in_branch,visibility_annotation_exact_form,visibility_annotation_form,one_statement_per_line,doproc_for_same_file_procedures,doproc_args_not_array_literal,execfunction_for_external_scripts,sql_keyword_case,sql_identifier_case,prefer_exitcase,equals_vs_strict_equals,iif_guard_ineffective -->
    - Colon-prefixed SSL keywords are uppercase and case-sensitive, for example `:IF` and `:BEGINCASE`.
    - Almost every SSL statement, including comments, must end with a semicolon.
    - Never include a semicolon inside comment text; the first semicolon ends the comment and the remaining text becomes executable code.
@@ -49,11 +49,13 @@ Review the SSL file at `$ARGUMENTS` (first token is the file path, optional seco
    - Put an access modifier on its own line immediately before `:PROCEDURE`, with no blank line between them.
    - Use one statement per line.
    - Use `DoProc("ProcName", {args})` for same-file script procedures.
+   - When you name a same-file procedure with a string literal, write its arguments as an array literal in the `DoProc` call, as in `DoProc("Run", {sId, nCount})`; `DoProc("Run", aArgs)`, with the array in a variable, does not compile.
    - Use `ExecFunction("Category.Script", {args})` or `ExecFunction("Category.Script.Proc", {args})` for external script entry points.
    - Inside SQL strings, write SQL keywords and built-in functions in uppercase.
    - Preserve the author's casing for table names, column names and aliases; force-folding is dialect-conditional (safe on Oracle, but breaks case-sensitive SQL Server collations), so lowercase only Oracle-only code.
    - End each `:CASE` / `:OTHERWISE` block with `:EXITCASE;` unless multi-match behavior is intentional.
    - Use `==` for exact string equality; `=` is prefix-style for strings.
+   - Do not use the condition of an `IIf` to guard a read in its value arguments: both are evaluated, so `IIf(Empty(aRows), 0, aRows[1, 1])` raises when `aRows` is empty. Test with `:IF` and read inside it.
    <!-- /rules -->
 
 ---
