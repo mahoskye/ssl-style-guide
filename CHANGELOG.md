@@ -12,6 +12,8 @@ Entries before this file existed are reconstructed from the release commits.
 
 ## [Unreleased]
 
+## Schema 1.11.0, MCP 1.18.0 — 2026-12-16
+
 ### Added
 - `ssl-plan` skill: `ssl-planner`'s survey, spec contents, verification log and
   self-challenge for an agent with no tools that receives its context in the
