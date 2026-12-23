@@ -156,6 +156,29 @@ assertArrayEqual(highlightClasses, textMateClasses, 'Tree-sitter/TextMate class 
 assertArrayEqual(schemaBuiltinClasses, textMateClasses, 'Schema/TextMate built-in classes');
 assertArrayEqual(elementClasses, textMateClasses, 'Element/TextMate built-in classes');
 
+// TextMate lexical regex regression checks (leading-dot decimals, bracket
+// strings vs subscripting after quotes, and single/double-quoted inline-code
+// names).
+{
+  const numberRe = new RegExp(textMate.repository.number.match, 'g');
+  const matchAll = (re, input) => [...input.matchAll(re)].map((m) => m[0]);
+  assertArrayEqual(matchAll(numberRe, 'x := 42 + 3.14 + 9.0E+1 + 1.2e-3 + .5;'), ['42', '3.14', '9.0E+1', '1.2e-3', '.5'], 'TextMate number valid literals');
+  assertArrayEqual(matchAll(numberRe, 'x := .5e1 + 7e2 + .5.AND.b;'), [], 'TextMate number rejects invalid/glued forms');
+
+  const bracketRe = new RegExp(textMate.repository['string-bracket'].match, 'g');
+  assertArrayEqual(matchAll(bracketRe, 's := [text]; DoProc([MyProc], {1}); s := "a" + [b];'), ['[text]', '[MyProc]', '[b]'], 'TextMate bracket string matches');
+  assertArrayEqual(matchAll(bracketRe, 's := "abc"[1]; s := \'abc\'[1]; x := {"a"}[1]; y := a[1][2]; z := o:Prop[1];'), [], 'TextMate bracket string skips indexers');
+
+  const inlinePatterns = textMate.repository['inline-code-name'].patterns.map((p) => new RegExp(p.match));
+  const matchesInline = (token) => inlinePatterns.some((re) => re.test(token));
+  for (const ok of ['MyCode', '"MyCode"', "'MyCode'", '"My Code"']) {
+    if (!matchesInline(ok)) fail(`TextMate inline-code-name failed to match ${ok}`);
+  }
+  for (const bad of ['""', "''", '[MyCode]']) {
+    if (matchesInline(bad)) fail(`TextMate inline-code-name should not match ${bad}`);
+  }
+}
+
 if (!highlights.includes('Built-in SSL function inventory (synchronized with TextMate highlighting)')) {
   fail('Tree-sitter highlights comment drifted from the synchronized inventory wording.');
 }

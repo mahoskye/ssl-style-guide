@@ -21,18 +21,19 @@ verification:
     logical operand the expression is evaluated as `(.NOT. b) = x`. The
     language reference documents the precedence. starlims-lsp v0.27.0
     reports it as parenthesize_negated_comparison: a warning, and an error
-    when the negated operand is a string or number literal, which always
-    raises.
+    when the negated operand is a string or number literal (including a signed
+    number literal such as `.NOT. -1 < 2` from v0.36.0), which always raises.
 ---
 
 ## Rationale
 
 `.NOT.` applies to the operand right after it, before any comparison is
 evaluated. `.NOT. sCode = "AB"` therefore means `(.NOT. sCode) = "AB"`: on a
-string, `.NOT.` raises at run time ("the operator/method: .NOT. is not
-implemented on type: SSLString"), and on a logical it silently computes
-`(.NOT. b) = x` instead of the negated comparison. Parentheses make the
-expression mean what it says.
+string or number (including a signed number literal such as `.NOT. -1 < 2`),
+`.NOT.` raises at run time ("the operator/method: .NOT. is not implemented on
+type: SSLString"), and on a logical it silently computes `(.NOT. b) = x`
+instead of the negated comparison. Parentheses make the expression mean what it
+says.
 
 `!=` and `#` compare exactly, like `==`, so `sCode != "AB"` is the same as
 `.NOT. (sCode == "AB")`. Neither is a drop-in replacement for

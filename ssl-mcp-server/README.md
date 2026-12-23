@@ -66,6 +66,34 @@ on a variable read only in a code block, `nil_method_call` behind a guard in
 parentheses, checks for a built-in on a method that shares its name, and
 `visibility_annotation_usage` on the `/*@private;` of a raise-only helper.
 
+With starlims-lsp v0.36.0, six new error codes can make `valid` false:
+`missing_semicolon` (an unterminated final statement or SQL data-source header
+statement), `datasource_repeated_parameters` (a second `:PARAMETERS` statement
+in a SQL data source), `unknown_method` (`Me:Method()` calling an undeclared
+method in a self-contained class with no `:INHERIT` or `:INCLUDE`),
+`glued_logical_operator` (`.AND.`/`.OR.`/`.NOT.` written straight after a name
+or whole number, or a dot written straight after a colon keyword),
+`duplicate_procedure` (the same `:PROCEDURE` name defined twice in one file),
+and `builder_directive_left_in_sql` (a malformed or conflicting duplicate SQL
+data-source builder directive that stays in the SQL). `comment_runs_into_code`
+is a new warning when a multi-line `/*` comment lacking `;` swallows the next
+statement. `unknown_procedure` (warning, also added in v0.36.0) requires a
+workspace index and runs in the editor only, not under single-file
+`ssl_diagnose` / `--validate`. Existing checks also catch more invalid code at
+error severity in v0.36.0: `declare_initializer` covers `:PUBLIC` inline
+initializers (`:PUBLIC gCount := 1;`), `named_sql_param_unsupported` covers
+`GetSSLDataset` (while exempting `?name?` inside single-quoted SQL literals),
+`execfunction_missing_quotes` covers `RunDS` and `CreateUdObject`,
+`nil_method_call` errors on literal `NIL:Member`, `builtin_excess_arguments`
+errors on `IIf` with != 3 arguments, `invariant_date_columns_quoted` errors on
+single quotes, `inline_code_naming` accepts non-empty double- or single-quoted
+names while rejecting `""`, `''`, and `[...]`, and SSL data-source helper
+`:PROCEDURE` blocks defined after the first `:PARAMETERS` follow plain SSL
+`:DEFAULT` rules rather than inline `:=`. Other v0.36.0 validation fixes cover
+UTF-8 BOMs and bare-CR line endings, `.NOT.` on signed numbers before
+comparisons, non-integer/inline zero array indices, bracket-delimited
+`Branch()` targets, and `:BEGININLINECODE` body isolation.
+
 `ssl_format` formats whole files. On legacy SSL that is not a small
 change — in measurements on real files, most changed under the formatter
 and most had more than half their lines rewritten — so agents are told to
@@ -84,6 +112,21 @@ casing for a name after a `.` or `AS`. It also refuses input that is not
 UTF-8, with exit code 1: `ssl_format` returns that error and no text. Earlier
 versions replaced each such byte and reported success. Convert the file to
 UTF-8 first.
+
+From v0.36.0, embedded SQL detection outside SQL function calls
+(`ssl.format.sql.detectSQLStrings`) is off by default so prose messages are not
+rewritten as SQL: `ssl_format` lays out SQL strings passed directly to SQL
+functions and SQL strings held in a single-use local variable passed only to a
+SQL function, leaving other string literals as written (the CLI adds
+`--detect-sql-strings` to opt in). Under `identifierCase: preserve`,
+unqualified column, table, and alias names spelled like SQL function names (not
+followed by `(`) or eighteen everyday SQL keywords (`Count`, `Year`, `Level`,
+`Key`, `Date`, `First`, ...) now keep their author's casing. `:BEGININLINECODE`
+bodies (and `:ENDREGION` / `:ENDINLINECODE` indentation), `:LABEL` spacing,
+numeric exponents, and glued logical operators are preserved as written;
+multi-line comment line breaks normalize to LF; and UTF-8 BOMs and bare-CR line
+endings are handled cleanly. CLI `--indent-size` (1–8) and `--max-line-length`
+(0–200) exit 2 outside their documented ranges.
 
 Both tools follow the starlims-lsp CLI contract that v0.25.0 wrote down.
 A file argument is passed after `--`, so a path that starts with a dash is
@@ -104,7 +147,7 @@ The `ssl_diagnose` and `ssl_format` tools require the `starlims-lsp` binary
 in `bin/lsp/` (gitignored — binaries are not tracked in this repository).
 `bun run fetch-lsp` downloads the release pinned in `lsp-version.json` for
 the current platform; add `--all` for every platform, or pass a tag
-(`bun run fetch-lsp v0.35.0`) to fetch that version and move the pin.
+(`bun run fetch-lsp v0.36.0`) to fetch that version and move the pin.
 Maintainers with a sibling `starlims-lsp` checkout can build instead with
 `bun run bundle-lsp` (requires Go), or `bun run bundle-lsp --copy` to copy
 already-built binaries.
@@ -301,7 +344,7 @@ Current bundled coverage (sourced from `data/ssl-element-reference.json`):
 - 37 function categories
 - 8 Hungarian notation prefixes
 - 22 machine-doc categories
-- 276 style rules in 6 domains
+- 306 style rules in 6 domains
 
 ## Testing
 

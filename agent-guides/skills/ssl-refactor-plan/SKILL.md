@@ -25,12 +25,19 @@ Plan a behavior-preserving refactor for the SSL file at `$ARGUMENTS`.
 3. **Identify the file type** before proposing changes. If the file is a data
    source (SSL or SQL), it uses different parameter syntax and structure. For
    data sources:
-   <!-- rules: id=no_default_statements_in_datasource,no_flag_builder_directives,datasource_not_script_layout wrap=80 -->
+   <!-- rules: id=no_default_statements_in_datasource,datasource_repeated_parameters,no_flag_builder_directives,builder_directive_left_in_sql,datasource_not_script_layout wrap=80 -->
    - Data source files use inline `:PARAMETERS` defaults with `:=` instead of
      separate `:DEFAULT` statements.
+   - Declare all SQL data-source parameters in a single `:PARAMETERS` statement;
+     a second `:PARAMETERS` statement declares nothing and is sent to the
+     database as SQL.
    - SQL data-source builder directives (`:DSN`, `:TABLENAME`, `:NULLASBLANK`,
      `:INVARIANTDATECOLUMNS`) are preprocessed before compilation and are not
      normal SSL keywords; do not flag them as unknown keywords.
+   - Write each SQL data-source builder directive (`:DSN`, `:TABLENAME`,
+     `:NULLASBLANK`) once with `:=` and a single-word value (for example
+     `:NULLASBLANK := true;`, not `.T.`) ending in `;`; malformed or duplicate
+     directives are left in the SQL and fail execution.
    - Do not apply normal script `:PARAMETERS`/`:DEFAULT` layout to data-source
      files.
    <!-- /rules -->

@@ -26,6 +26,7 @@ categories:
       - one_statement_per_line
       - statement_semicolon
       - no_semicolon_in_comment_text
+      - comment_runs_into_code
       - no_truthy_falsy_coercion
       - label_is_legacy
       - branch_target_label
@@ -157,6 +158,7 @@ categories:
       - constructor_after_methods
       - field_access_via_me
       - me_base_for_method_calls
+      - unknown_method
       - createudobject_category_qualified
       - inherit_qualified_name
       - doproc_in_class
@@ -192,6 +194,8 @@ categories:
       - default_after_parameters
       - doproc_for_same_file_procedures
       - doproc_args_not_array_literal
+      - duplicate_procedure
+      - unknown_procedure
       - execfunction_for_external_scripts
       - no_direct_procedure_calls
       - no_default_on_declare_line
@@ -232,6 +236,7 @@ categories:
       - no_default_statements_in_datasource
       - datasource_default_required
       - datasource_empty_parameters
+      - datasource_repeated_parameters
       - datasource_not_script_layout
       - datasource_sql_at_name_placeholders
       - datasource_undeclared_placeholder
@@ -240,6 +245,7 @@ categories:
       - datasource_sql_body_after_parameters
       - datasource_sql_body_compact_layout
       - no_flag_builder_directives
+      - builder_directive_left_in_sql
       - builder_directives_datasource_only
       - datasource_ssl_comment_syntax
       - datasource_ssl_parameters_as_variables
@@ -286,6 +292,7 @@ categories:
       - statement_semicolon
       - no_semicolon_in_comment_text
       - no_c_style_comment_closer
+      - comment_runs_into_code
       - operator_spacing
       - comment_regions_for_grouping
       - indent_tabs_preferred
@@ -363,6 +370,7 @@ categories:
       - no_ternary_operator
       - code_block_comparison
       - bare_logical_operator
+      - glued_logical_operator
       - parenthesize_negated_comparison
       - parenthesize_mixed_logical
       - prefer_explicit_trim_concat

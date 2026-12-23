@@ -13,6 +13,7 @@
     "By convention, declare Constructor after the regular methods, as the last method of the class; a class that declares it first compiles and runs the same way.",
     "Inside class methods, access fields through Me:fieldName or Base:fieldName.",
     "Call sibling or inherited methods with Me:Method() and Base:Method().",
+    "Every Me:Method() call in a :CLASS must name a declared method (or a built-in object method); calling a nonexistent method on Me stops the class from compiling.",
     "Use CreateUdObject(\"Category.ClassName\") for user-defined classes; a bare class name is looked up only among the default categories.",
     "Write :INHERIT with the full Category.ClassName of the parent class and no quotes; a plain class name or a quoted name is a compile-time error."
   ],

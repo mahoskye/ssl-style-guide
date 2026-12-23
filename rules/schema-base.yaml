@@ -90,6 +90,9 @@ lints:
           but should not report the compile error. ExecFunction has no
           class-method restriction in any form.
       - !rule doproc_args_not_array_literal
+      - !rule glued_logical_operator
+      - !rule duplicate_procedure
+      - !rule unknown_method
       - rule: constructor_return_value
         message: !rule constructor_return_value
   type_safety:
@@ -111,7 +114,7 @@ lints:
   label_behavior:
     level: authoritative
     token_text: !rule branch_target_label
-    scope: "Labels are visible only within their own procedure or script body, and a target must match the stored label text exactly, including case. A literal target that matches no label fails to compile."
+    scope: "Labels are visible only within their own procedure or script body, and a target must match the stored label text exactly, including case and whitespace. A literal target that matches no label fails to compile, and a bracket-delimited string is treated as a computed target."
   parameter_skipping_style:
     level: style_only
     rule: !rule skip_commas_adjacent
@@ -258,11 +261,17 @@ module_structure:
           The SQL body must follow the :PARAMETERS block when one is present;
           SQL text placed before :PARAMETERS is discarded during
           preprocessing. Builder directives and comments may precede it.
+          Declare all parameters in a single :PARAMETERS statement (a second
+          :PARAMETERS statement is left in the SQL and fails). Builder
+          directives (:DSN, :TABLENAME, :NULLASBLANK) require := and a single-word
+          value ending in ';' (use true/false for :NULLASBLANK, not .T./.F.).
         rewritten_to: "SSL script calling GetSSLDataset()"
     lint_rules:
       - !rule no_default_statements_in_datasource
       - !rule datasource_default_required
+      - !rule datasource_repeated_parameters
       - !rule no_flag_builder_directives
+      - !rule builder_directive_left_in_sql
       - !rule datasource_undeclared_placeholder
 sql:
   formatting:

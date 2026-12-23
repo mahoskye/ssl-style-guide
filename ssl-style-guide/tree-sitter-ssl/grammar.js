@@ -141,9 +141,9 @@ module.exports = grammar({
   //   2. :BEGININLINECODE bodies are validated as SSL code. This grammar models them as
   //      nested script/class content.
   //
-  //   3. inline_code_block names are restricted to identifier-like forms that
-  //      match common accepted usage: bare identifiers or double-quoted
-  //      identifiers.
+  //   3. inline_code_block names accept bare identifiers or non-empty double-
+  //      or single-quoted strings (empty quotes and bracket strings are
+  //      rejected).
   //
   //   4. :BEGININLINECODE bodies are modeled structurally for editing support,
   //      while :REGION bodies are captured as raw text.
@@ -242,10 +242,14 @@ module.exports = grammar({
       /WebServices/i,
     ),
 
-    quoted_identifier: _ => token(seq('"', /[A-Za-z_][A-Za-z0-9_]*/, '"')),
+    quoted_identifier: _ => token(choice(
+      seq('"', /[^"]+/, '"'),
+      seq("'", /[^']+/, "'")
+    )),
 
     number: _ => token(choice(
-      /[0-9]+\.[0-9]+(?:[eE]-?[0-9]+)?/,
+      /[0-9]+\.[0-9]+(?:[eE][+-]?[0-9]+)?/,
+      /\.[0-9]+/,
       /[0-9]+/
     )),
 
@@ -291,6 +295,8 @@ module.exports = grammar({
       $.method_call,
       $.property_access,
       $.identifier,
+      $.string,
+      $.array,
       $.me_literal,
       $.base_access,
       $.parenthesized_expression
@@ -340,7 +346,7 @@ module.exports = grammar({
     logical_and_operator: _ => '.AND.',
     logical_or_operator: _ => '.OR.',
 
-    unary_operator: _ => choice('-', '!', '.NOT.'),
+    unary_operator: _ => choice('+', '-', '!', '.NOT.'),
 
     additive_operator: _ => choice('+', '-'),
     multiplicative_operator: _ => choice('*', '/', '%'),
@@ -556,7 +562,11 @@ module.exports = grammar({
 
     declaration_statement_declare: $ => seq($.kw_declare, commaSep1($, field('local', $.identifier)), ';'),
     declaration_statement_parameters: $ => seq($.kw_parameters, commaSep1($, field('parameter', $.identifier)), ';'),
-    declaration_statement_default: $ => seq($.kw_default, field('default_var', $.identifier), ',', $.expression, ';'),
+    declaration_statement_default: $ => seq(
+      $.kw_default,
+      commaSep1($, seq(field('default_var', $.identifier), ',', $.expression)),
+      ';'
+    ),
     declaration_statement_public: $ => seq($.kw_public, commaSep1($, field('public', $.identifier)), ';'),
     declaration_statement_include: $ => seq($.kw_include, field('path', choice($.identifier, $.qualified_identifier, $.string)), ';'),
 

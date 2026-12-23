@@ -16,28 +16,34 @@ Review the SSL file at `$ARGUMENTS` (first token is the file path, optional seco
 
 3. **If MCP `ssl_diagnose` is available, run it first** and fold its JSON diagnostics into the report as authoritative errors/warnings. It runs the strict agent profile, starlims-lsp `--validate --info --hungarian-types --strict`. Treat errors and warnings as must-fix. `--strict` adds three warnings an editor withholds: `undeclared_variable` (usually a typo'd read, invisible to a default run), `unused_variable` (hint severity), and `invalid_sql_param`. `hungarian_type_mismatch` is a real type signal — the prefix a name declares disagrees with what its expression produces — and is worth reporting. Info-severity rows are advisory style observations and idiom notes — report them as suggestions, not violations. The naming-convention audit (`hungarian_notation`) is not run; if you are reviewing newly written code and want it, check prefixes against the convention yourself. Then apply the style/security checks below, which the LSP does not cover. If the MCP is unavailable, apply all checks below manually.
 
-   **`ssl_diagnose` does not resolve `:INCLUDE`.** Include-aware analysis needs a workspace closure that only the editor language server builds; the command-line path the MCP uses validates one document in isolation. So in a file with an `:INCLUDE`, an `undeclared_variable` warning may name a variable the included script declares. Check the include target yourself before reporting one as a defect.
+   **`ssl_diagnose` does not resolve `:INCLUDE` or workspace targets.** Include-aware analysis and workspace-wide checks (such as `unknown_procedure` and `execfunction_class_target`) need a workspace index that only the editor language server builds; the command-line path the MCP uses validates one document in isolation. So in a file with an `:INCLUDE`, an `undeclared_variable` warning may name a variable the included script declares (check the include target yourself before reporting one as a defect), and verify `DoProc`, `ExecFunction`, and cross-file method call targets yourself.
 
 4. **Apply the checks below** according to the focus area. For `all`, run every check.
 
 5. **Identify the file type** before applying rules. If the file is a data source (SSL or SQL),
    parameter syntax and structure rules differ — see `ssl_agent_instructions.md` §4A.
    For data sources:
-   <!-- rules: id=no_default_statements_in_datasource,no_flag_builder_directives,datasource_not_script_layout -->
+   <!-- rules: id=no_default_statements_in_datasource,datasource_repeated_parameters,no_flag_builder_directives,builder_directive_left_in_sql,datasource_not_script_layout -->
    - Data source files use inline `:PARAMETERS` defaults with `:=` instead of separate `:DEFAULT` statements.
+   - Declare all SQL data-source parameters in a single `:PARAMETERS` statement; a second `:PARAMETERS` statement declares nothing and is sent to the database as SQL.
    - SQL data-source builder directives (`:DSN`, `:TABLENAME`, `:NULLASBLANK`, `:INVARIANTDATECOLUMNS`) are preprocessed before compilation and are not normal SSL keywords; do not flag them as unknown keywords.
+   - Write each SQL data-source builder directive (`:DSN`, `:TABLENAME`, `:NULLASBLANK`) once with `:=` and a single-word value (for example `:NULLASBLANK := true;`, not `.T.`) ending in `;`; malformed or duplicate directives are left in the SQL and fail execution.
    - Do not apply normal script `:PARAMETERS`/`:DEFAULT` layout to data-source files.
    <!-- /rules -->
 
 6. **Use these core SSL rules while reviewing** (for server scripts and class files):
-   <!-- rules: id=keyword_uppercase,statement_semicolon,no_semicolon_in_comment_text,parameters_first,default_after_parameters,declare_locals_at_start,indent_tabs_preferred,doproc_in_class,try_requires_handler,single_catch_per_try,try_and_finally_bodies_not_empty,no_control_exit_in_finally,begincase_requires_case,exitcase_last_in_branch,visibility_annotation_exact_form,visibility_annotation_form,one_statement_per_line,doproc_for_same_file_procedures,doproc_args_not_array_literal,execfunction_for_external_scripts,sql_keyword_case,sql_identifier_case,prefer_exitcase,equals_vs_strict_equals,iif_guard_ineffective -->
+   <!-- rules: id=keyword_uppercase,statement_semicolon,no_semicolon_in_comment_text,comment_runs_into_code,glued_logical_operator,parameters_first,default_after_parameters,declare_locals_at_start,indent_tabs_preferred,duplicate_procedure,unknown_method,doproc_in_class,try_requires_handler,single_catch_per_try,try_and_finally_bodies_not_empty,no_control_exit_in_finally,begincase_requires_case,exitcase_last_in_branch,visibility_annotation_exact_form,visibility_annotation_form,one_statement_per_line,doproc_for_same_file_procedures,doproc_args_not_array_literal,execfunction_for_external_scripts,sql_keyword_case,sql_identifier_case,prefer_exitcase,equals_vs_strict_equals,iif_guard_ineffective -->
    - Colon-prefixed SSL keywords are uppercase and case-sensitive, for example `:IF` and `:BEGINCASE`.
    - Almost every SSL statement, including comments, must end with a semicolon.
    - Never include a semicolon inside comment text; the first semicolon ends the comment and the remaining text becomes executable code.
+   - End every `/*` comment with its own `;`; a comment without one runs through the next line to that statement's `;` and silently prevents the statement from running.
+   - Put a space before `.AND.`, `.OR.` and `.NOT.` after a name or whole number, and after a colon keyword before a dot: `nA.AND.nB`, `nA>0.AND.nB>0` and `:IF.NOT.b` do not parse as operators.
    - `:PARAMETERS` must appear before any other statements in a script or procedure body.
    - `:DEFAULT` must immediately follow `:PARAMETERS`.
    - Declare locals at the start of the script or procedure; this is a style preference, because `:DECLARE` is valid anywhere a statement is.
    - Prefer tabs for indentation; if the file already uses spaces, preserve 4-space indentation.
+   - Do not define two `:PROCEDURE` blocks with the same name (case-insensitive) in one file or across scripts joined by `:INCLUDE`; duplicate procedure names stop the file from compiling.
+   - Every `Me:Method()` call in a `:CLASS` must name a declared method (or a built-in object method); calling a nonexistent method on `Me` stops the class from compiling.
    - Do not call `DoProc` with a bare procedure name inside class methods; it is a compile-time error. Use `Me:Method()` or `Base:Method()`.
    - `:TRY` requires at least one of `:CATCH` or `:FINALLY`; a bare `:TRY ... :ENDTRY` is invalid.
    - Only one `:CATCH` block is allowed per `:TRY`; there is no multi-catch.

@@ -177,10 +177,12 @@ Data source files have a different structure from scripts and classes. Do not ap
 ```
 
 **Key differences when refactoring data source files:**
-<!-- rules: id=no_default_statements_in_datasource,datasource_default_required,no_flag_builder_directives -->
+<!-- rules: id=no_default_statements_in_datasource,datasource_default_required,datasource_repeated_parameters,no_flag_builder_directives,builder_directive_left_in_sql -->
 - Data source files use inline `:PARAMETERS` defaults with `:=` instead of separate `:DEFAULT` statements.
 - Give every data-source parameter an inline `:=` default; a parameter without one makes the data source fail when it runs.
+- Declare all SQL data-source parameters in a single `:PARAMETERS` statement; a second `:PARAMETERS` statement declares nothing and is sent to the database as SQL.
 - SQL data-source builder directives (`:DSN`, `:TABLENAME`, `:NULLASBLANK`, `:INVARIANTDATECOLUMNS`) are preprocessed before compilation and are not normal SSL keywords; do not flag them as unknown keywords.
+- Write each SQL data-source builder directive (`:DSN`, `:TABLENAME`, `:NULLASBLANK`) once with `:=` and a single-word value (for example `:NULLASBLANK := true;`, not `.T.`) ending in `;`; malformed or duplicate directives are left in the SQL and fail execution.
 <!-- /rules -->
 
 For example, `:PARAMETERS sName := "", nCount := 10;`. A parameter without a
@@ -229,8 +231,8 @@ These formatting rules are style conventions and match the starlims-lsp formatte
 <!-- rules: id=indent_tabs_preferred,consistent_indentation,indent_block_bodies,dedent_closing_keywords,same_level_block_keywords,exitcase_statement_level,class_members_top_level -->
 - Prefer tabs for indentation; if the file already uses spaces, preserve 4-space indentation.
 - Keep indentation consistent within a file; do not mix tabs and spaces.
-- Indent the body of a block one level: `:IF`, `:WHILE`, `:FOR`, `:BEGINCASE`, `:TRY`, `:PROCEDURE`, `:REGION` and `:BEGININLINECODE` open an indented body, and each nested block adds one more level.
-- Dedent a closing keyword to the level of the keyword that opened its block: `:ENDIF`, `:ENDWHILE`, `:NEXT`, `:ENDCASE`, `:ENDTRY`, `:ENDPROC`, `:ENDREGION` and `:ENDINLINECODE`.
+- Indent the body of a block one level: `:IF`, `:WHILE`, `:FOR`, `:BEGINCASE`, `:TRY` and `:PROCEDURE` open an indented body, and each nested block adds one more level.
+- Dedent a closing keyword to the level of the keyword that opened its block: `:ENDIF`, `:ENDWHILE`, `:NEXT`, `:ENDCASE`, `:ENDTRY` and `:ENDPROC`.
 - Put `:ELSE`, `:CASE`, `:OTHERWISE`, `:CATCH` and `:FINALLY` at the level of the keyword that opened their block, then indent the body that follows them one level.
 - Indent `:EXITCASE` at the level of the other statements in its branch; it does not change the indentation.
 - Do not indent the class body because of `:CLASS`; class members stay at the file's top indentation level.
@@ -240,6 +242,9 @@ These formatting rules are style conventions and match the starlims-lsp formatte
 
 `:CLASS` establishes class context, but because it has no closing keyword and a file
 contains only one class, class members stay at the file's top indentation level.
+`:REGION` and `:BEGININLINECODE` bodies (and any leading whitespace before
+`:ENDREGION;` or `:ENDINLINECODE;`) are stored text retrieved at run time, so
+preserve them verbatim rather than indenting them.
 
 ### 3.2 Spacing
 
@@ -257,7 +262,7 @@ contains only one class, class members stay at the file's top indentation level.
 |---------|---------|-----------|
 | Assignment | `x := 1;` | `x:=1;` |
 | Comparison | `a > b` | `a>b` |
-| Logical | `a .AND. b` | `a.AND.b` |
+| Logical | `a .AND. b` | `a .AND.b` (or `a.AND.b`, which is a language error — see `glued_logical_operator`) |
 | Arithmetic | `x + y * z` | `x+y*z` |
 | Commas | `a, b, c` | `a,b,c` or `a ,b ,c` |
 | Parentheses | `DoProc("Name", {args})` | `DoProc( "Name" , { args } )` |

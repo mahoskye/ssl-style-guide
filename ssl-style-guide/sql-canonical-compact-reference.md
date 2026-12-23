@@ -65,6 +65,10 @@ opt-in for Oracle-only code bases). Regardless of that setting:
 - Double-quoted identifiers (`"MixedCase"`) are never re-cased — on
   Oracle, quoting makes casing significant, and on either dialect quoting
   signals deliberate casing.
+- Under `preserve` (from starlims-lsp v0.36.0), column, table, and alias names
+  spelled like SQL function names (when not called with `(`) or everyday SQL
+  keywords (`Count`, `Year`, `Level`, `Key`, `Date`, `First`, etc.) also keep
+  the author's casing where they stand as identifiers.
 - ODBC escape sequence interiors (§4A) are never identifier-folded.
 
 ### Indentation Reference

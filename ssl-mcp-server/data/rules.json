@@ -9,7 +9,7 @@
     "classes",
     "naming"
   ],
-  "count": 299,
+  "count": 306,
   "rules": [
     {
       "id": "keyword_uppercase",
@@ -401,7 +401,7 @@
         "ssl_data_source"
       ],
       "rule": "Almost every SSL statement, including comments, must end with a semicolon.",
-      "rationale": "The semicolon is the statement terminator, and it is also what closes a\ncomment. A missing semicolon joins two statements into one that does not\nparse.",
+      "rationale": "The semicolon is the statement terminator, and it is also what closes a\ncomment. A missing semicolon mid-file joins two statements into one that does\nnot parse, and a missing semicolon on the final statement (or on a SQL\ndata-source header statement) stops the file from compiling.",
       "exceptions": null,
       "examples": {
         "good": [
@@ -413,11 +413,12 @@
         "bad": [
           {
             "lang": "ssl",
-            "code": ":DECLARE nCount;\nnCount := 0\nnCount := 1;\n"
+            "code": ":DECLARE nCount;\nnCount := 0\n"
           }
         ]
       },
       "enforced_by": [
+        "lsp:diag.missing_semicolon",
         "lsp:fmt.semicolon_enforcement"
       ],
       "categories": [
@@ -491,6 +492,48 @@
       "aliases": [],
       "issues": [],
       "source": "rules/language/no_semicolon_in_comment_text.md"
+    },
+    {
+      "id": "comment_runs_into_code",
+      "title": "End a comment with a semicolon before the next statement",
+      "domain": "language",
+      "status": "active",
+      "level": "authoritative",
+      "severity": "warning",
+      "applies_to": [
+        "server_script",
+        "class",
+        "ssl_data_source"
+      ],
+      "rule": "End every `/*` comment with its own `;`; a comment without one runs through the next line to that statement's `;` and silently prevents the statement from running.",
+      "rationale": "An SSL comment ends at the first semicolon, not at a line break. When a comment\nabove a line of code is missing its `;`, the file may still compile and run\nwithout error while silently treating the next statement as comment text. Add\n`;` to end the comment if the statement should execute, or give the statement\nits own `/*` if it is meant to stay commented out so intent is unmistakable.",
+      "exceptions": "Multi-line prose, file banners, and procedure doc blocks that end with their own\n`;` (including `;` on its own line) are valid comments, as is intentionally\ncommented-out code under one `/*`. SQL data sources use `--` and `/* ... */`\ncomments rather than SSL comments. Note that a swallowed bare function call\n(such as `DoProc(\"SendFeed\");` under an unterminated prose comment) is not\ncurrently flagged by the validator, so review comments above calls carefully too.",
+      "examples": {
+        "good": [
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE ResetCounter;\n\t:DECLARE nCount;\n\n\t/* Reset the count;\n\tnCount := 0;\n\n\t:RETURN nCount;\n:ENDPROC;\n"
+          }
+        ],
+        "bad": [
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE ResetCounter;\n\t:DECLARE nCount;\n\t/* Reset the count\n\tnCount := 0;\n\t:RETURN nCount;\n:ENDPROC;\n"
+          }
+        ]
+      },
+      "enforced_by": [
+        "lsp:diag.comment_runs_into_code"
+      ],
+      "categories": [
+        "formatting",
+        "control-flow"
+      ],
+      "related_elements": [],
+      "schema_paths": [],
+      "aliases": [],
+      "issues": [],
+      "source": "rules/language/comment_runs_into_code.md"
     },
     {
       "id": "no_truthy_falsy_coercion",
@@ -609,8 +652,8 @@
         "class",
         "ssl_data_source"
       ],
-      "rule": "Include the word `LABEL` in a `Branch()` target: `:LABEL SKIP;` is targeted as `Branch(\"LABEL SKIP\")`, and the match is exact, including case.",
-      "rationale": "The stored label text includes the keyword, so a target without `LABEL`, or\nwith different spacing or case, matches no label. A literal target that\nmatches no label fails to compile.",
+      "rule": "Include the word `LABEL` in a `Branch()` target: `:LABEL SKIP;` is targeted as `Branch(\"LABEL SKIP\")`, and the match is exact, including case and whitespace.",
+      "rationale": "The stored label text includes the keyword and exact internal whitespace\n(spaces and tabs), so a target without `LABEL`, or with different spacing or\ncase, matches no label. A literal target that matches no label fails to\ncompile. Formatting preserves exact spaces and tabs inside `:LABEL` names so\nexisting `Branch()` targets stay valid.",
       "exceptions": null,
       "examples": {
         "good": [
@@ -655,8 +698,8 @@
         "class",
         "ssl_data_source"
       ],
-      "rule": "Pass `Branch()` its target as a string literal. A computed target (a variable, parameter or expression) never jumps: it falls through to the next statement without an error, even when its text matches the label exactly.",
-      "rationale": "A literal target is checked when the code compiles: a typo, or a target that\ndiffers from the label in case, is a compile error instead of a silent\nfall-through. A computed target never reaches a label at all: the call\nfalls through to the next statement, so the jump is silently lost. Where the\ntarget depends on run-time data, choose among literal `Branch()` calls with\n`:IF` or `:BEGINCASE`.",
+      "rule": "Pass `Branch()` its target as a single- or double-quoted string literal. A computed target (a variable, parameter, expression, or bracket-delimited string `[...]`) never jumps: it falls through to the next statement without an error, even when its text matches the label exactly.",
+      "rationale": "A literal target is checked when the code compiles: a typo, or a target that\ndiffers from the label in case or whitespace, is a compile error instead of a\nsilent fall-through. A computed target — including a bracket-delimited string\nsuch as `Branch([LABEL SKIP])` — never reaches a label at all: the call falls\nthrough to the next statement, so the jump is silently lost. Where the target\ndepends on run-time data, choose among quoted literal `Branch()` calls with\n`:IF` or `:BEGINCASE`.",
       "exceptions": null,
       "examples": {
         "good": [
@@ -669,6 +712,10 @@
           {
             "lang": "ssl",
             "code": ":DECLARE sTarget;\n\nsTarget := \"LABEL SKIP\";\nBranch(sTarget);\n:LABEL SKIP;\n"
+          },
+          {
+            "lang": "ssl",
+            "code": "Branch([LABEL SKIP]);\n:LABEL SKIP;\n"
           }
         ]
       },
@@ -889,7 +936,7 @@
         "ssl_data_source"
       ],
       "rule": "SSL arrays are 1-based; loop over arrays from 1 through `ALen(aArray)`.",
-      "rationale": "The first element is `aItems[1]`, and index 0 is invalid. A loop from 0, or one\nthat stops at `ALen() - 1`, misses or overruns an element.",
+      "rationale": "The first element is `aItems[1]`, and index 0 is invalid (including equivalent\nzero forms such as `0.0`, `00`, `-0`, and `(0)`, and inline array or string\nliterals such as `{\"a\"}[0]` or `\"abc\"[0]`). A loop from 0, or one that stops at\n`ALen() - 1`, misses or overruns an element.",
       "exceptions": "Collections on .NET objects reached through colon member access are 0-based\n(see `net_collections_zero_based`).",
       "examples": {
         "good": [
@@ -1921,7 +1968,7 @@
     },
     {
       "id": "declare_initializer",
-      "title": ":DECLARE takes no initializer",
+      "title": ":DECLARE and :PUBLIC take no initializer",
       "domain": "language",
       "status": "active",
       "level": "authoritative",
@@ -1931,8 +1978,8 @@
         "class",
         "ssl_data_source"
       ],
-      "rule": "`:DECLARE` initializers (`:DECLARE x := 1;`): `:DECLARE` takes bare identifiers only — assign in a separate statement. Class constants are assigned in the Constructor.",
-      "rationale": "`:DECLARE` only creates names. A value goes in an assignment on the next line.",
+      "rule": "`:DECLARE` or `:PUBLIC` initializers (`:DECLARE x := 1;`, `:PUBLIC g := 1;`): both take bare identifiers only — assign in a separate statement. Class constants are assigned in the Constructor.",
+      "rationale": "`:DECLARE` and `:PUBLIC` only create names. A value goes in an assignment on\nthe next line.",
       "exceptions": null,
       "examples": {
         "good": [
@@ -1945,6 +1992,10 @@
           {
             "lang": "ssl",
             "code": ":DECLARE nCount := 1;\n"
+          },
+          {
+            "lang": "ssl",
+            "code": ":PUBLIC gCount := 1;\n"
           }
         ]
       },
@@ -1955,7 +2006,8 @@
         "procedures"
       ],
       "related_elements": [
-        "DECLARE"
+        "DECLARE",
+        "PUBLIC"
       ],
       "schema_paths": [
         "declarations.declare_rule"
@@ -1977,7 +2029,7 @@
         "ssl_data_source"
       ],
       "rule": "Re-declaring an existing variable with `:DECLARE` is silently ignored — no error, existing value preserved.",
-      "rationale": "A second `:DECLARE` does not reset the variable. Code that relies on it to\nstart fresh keeps the old value.",
+      "rationale": "A second `:DECLARE` in the same scope (or `:DECLARE`-ing a parameter name) does\nnot reset the variable: SSL silently ignores it and keeps the existing value.\nBy contrast, repeating a name inside a single `:PARAMETERS` list is not\nignored — SSL binds that parameter to the later positional argument, discarding\nthe earlier one. Avoid repeating names in either declaration.",
       "exceptions": null,
       "examples": {
         "good": [
@@ -2375,7 +2427,7 @@
         "ssl_data_source"
       ],
       "rule": "Use spaces around assignment, arithmetic, comparison, and logical operators.",
-      "rationale": "Spaced operators separate the operands at a glance, and the formatter\nproduces this layout.",
+      "rationale": "Spaced operators separate the operands at a glance, and the formatter\nproduces this layout. Note that omitting the space before `.AND.`, `.OR.` or\n`.NOT.` after an identifier or whole number (or after a colon keyword before a\ndot) is not merely a style issue — SSL absorbs the dot into the preceding token\nand fails (see `glued_logical_operator`), so the formatter leaves those forms\nas written.",
       "exceptions": null,
       "examples": {
         "good": [
@@ -2681,9 +2733,9 @@
         "class",
         "ssl_data_source"
       ],
-      "rule": "Indent the body of a block one level: `:IF`, `:WHILE`, `:FOR`, `:BEGINCASE`, `:TRY`, `:PROCEDURE`, `:REGION` and `:BEGININLINECODE` open an indented body, and each nested block adds one more level.",
+      "rule": "Indent the body of a block one level: `:IF`, `:WHILE`, `:FOR`, `:BEGINCASE`, `:TRY` and `:PROCEDURE` open an indented body, and each nested block adds one more level.",
       "rationale": "Indentation shows which statements a block controls. One level per block, in\ntabs or in the file's existing 4 spaces, is the layout the formatter produces.",
-      "exceptions": null,
+      "exceptions": "`:REGION` and `:BEGININLINECODE` bodies are stored text retrieved at run time\nvia `GetRegion()` and `GetInlineCode()`. Both bodies (including any leading\nwhitespace before `:ENDREGION;` or `:ENDINLINECODE;`) are preserved verbatim\nrather than indented, because added indentation becomes part of the captured\ntext.",
       "examples": {
         "good": [
           {
@@ -2724,9 +2776,9 @@
         "class",
         "ssl_data_source"
       ],
-      "rule": "Dedent a closing keyword to the level of the keyword that opened its block: `:ENDIF`, `:ENDWHILE`, `:NEXT`, `:ENDCASE`, `:ENDTRY`, `:ENDPROC`, `:ENDREGION` and `:ENDINLINECODE`.",
+      "rule": "Dedent a closing keyword to the level of the keyword that opened its block: `:ENDIF`, `:ENDWHILE`, `:NEXT`, `:ENDCASE`, `:ENDTRY` and `:ENDPROC`.",
       "rationale": "A closing keyword at the level of its opening keyword marks where the block\nends, so a reader can match the pair by eye.",
-      "exceptions": null,
+      "exceptions": "`:ENDREGION;` and `:ENDINLINECODE;` keep their written indentation rather than\nbeing re-indented, because whitespace before the closing keyword is part of the\nraw text returned by `GetRegion()` and `GetInlineCode()`.",
       "examples": {
         "good": [
           {
@@ -3943,6 +3995,61 @@
       "source": "rules/language/bare_logical_operator.md"
     },
     {
+      "id": "glued_logical_operator",
+      "title": "Space before dot-wrapped logical operators and after colon keywords",
+      "domain": "language",
+      "status": "active",
+      "level": "authoritative",
+      "severity": "error",
+      "applies_to": [
+        "server_script",
+        "class",
+        "ssl_data_source"
+      ],
+      "rule": "Put a space before `.AND.`, `.OR.` and `.NOT.` after a name or whole number, and after a colon keyword before a dot: `nA.AND.nB`, `nA>0.AND.nB>0` and `:IF.NOT.b` do not parse as operators.",
+      "rationale": "Although `nA.AND.nB` and `nA>0.AND.nB>0` look like ordinary missing spaces, SSL\ndoes not parse them as logical operators at all. A leading dot immediately after\nan identifier or underscore becomes part of the name (`nA.AND.nB` raises an\nundefined-variable error at run time), a dot immediately after a whole number\nbecomes its decimal point (`0.` followed by `AND.nB`, which fails to compile),\nand a dot immediately after a colon keyword (`:IF.NOT.b`, `:RETURN.T.`) becomes\npart of an unrecognized directive. Because inserting a space would change broken\ncode into running code, the formatter deliberately leaves these forms as written.",
+      "exceptions": "An operator with a space before it (`nA .AND.nB`), after a closing delimiter\n(`(nA > 0).AND.(nB > 0)`, `aItems[1].AND.bFlag`, `IsValid(x).OR.bFlag`), after\na dot literal (`.T..AND.bFlag`), or after a decimal number that already has a\nleading digit and decimal point (`2.5.AND.bFlag`, `0.5.AND.bFlag`, though not\n`.5.AND.bFlag`) still parses as the operator. Keep spaces on both sides for\nreadability (see `operator_spacing`).",
+      "examples": {
+        "good": [
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE CheckBounds;\n\t:PARAMETERS nA, nB, bReady;\n\t:DECLARE bValid;\n\n\tbValid := nA > 0 .AND. nB > 0;\n\n\t:IF .NOT. bReady;\n\t\t:RETURN .F.;\n\t:ENDIF;\n\n\t:RETURN bValid;\n:ENDPROC;\n"
+          }
+        ],
+        "bad": [
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE CheckBounds;\n\t:PARAMETERS nA, nB;\n\t:DECLARE bBoth;\n\tbBoth := nA.AND.nB;\n\t:RETURN bBoth;\n:ENDPROC;\n"
+          },
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE CheckBounds;\n\t:PARAMETERS nA, nB;\n\t:IF nA>0.AND.nB>0;\n\t\t:RETURN .T.;\n\t:ENDIF;\n\t:RETURN .F.;\n:ENDPROC;\n"
+          },
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE CheckReady;\n\t:PARAMETERS bReady;\n\t:IF.NOT.bReady;\n\t\t:RETURN.F.;\n\t:ENDIF;\n\t:RETURN .T.;\n:ENDPROC;\n"
+          }
+        ]
+      },
+      "enforced_by": [
+        "lsp:diag.glued_logical_operator"
+      ],
+      "categories": [
+        "operators"
+      ],
+      "related_elements": [
+        "and",
+        "or",
+        "not"
+      ],
+      "schema_paths": [
+        "lints.compile_errors.rules"
+      ],
+      "aliases": [],
+      "issues": [],
+      "source": "rules/language/glued_logical_operator.md"
+    },
+    {
       "id": "parenthesize_negated_comparison",
       "title": "Parenthesize a negated comparison",
       "domain": "language",
@@ -3955,7 +4062,7 @@
         "ssl_data_source"
       ],
       "rule": "Write a negated comparison as `.NOT. (a = b)`: `.NOT.` binds before the comparison operators, so `.NOT. a = b` negates `a` alone.",
-      "rationale": "`.NOT.` applies to the operand right after it, before any comparison is\nevaluated. `.NOT. sCode = \"AB\"` therefore means `(.NOT. sCode) = \"AB\"`: on a\nstring, `.NOT.` raises at run time (\"the operator/method: .NOT. is not\nimplemented on type: SSLString\"), and on a logical it silently computes\n`(.NOT. b) = x` instead of the negated comparison. Parentheses make the\nexpression mean what it says.\n\n`!=` and `#` compare exactly, like `==`, so `sCode != \"AB\"` is the same as\n`.NOT. (sCode == \"AB\")`. Neither is a drop-in replacement for\n`.NOT. (sCode = \"AB\")`, which negates `=`'s prefix match.",
+      "rationale": "`.NOT.` applies to the operand right after it, before any comparison is\nevaluated. `.NOT. sCode = \"AB\"` therefore means `(.NOT. sCode) = \"AB\"`: on a\nstring or number (including a signed number literal such as `.NOT. -1 < 2`),\n`.NOT.` raises at run time (\"the operator/method: .NOT. is not implemented on\ntype: SSLString\"), and on a logical it silently computes `(.NOT. b) = x`\ninstead of the negated comparison. Parentheses make the expression mean what it\nsays.\n\n`!=` and `#` compare exactly, like `==`, so `sCode != \"AB\"` is the same as\n`.NOT. (sCode == \"AB\")`. Neither is a drop-in replacement for\n`.NOT. (sCode = \"AB\")`, which negates `=`'s prefix match.",
       "exceptions": null,
       "examples": {
         "good": [
@@ -5563,6 +5670,96 @@
         "#147"
       ],
       "source": "rules/server-scripts/doproc_args_not_array_literal.md"
+    },
+    {
+      "id": "duplicate_procedure",
+      "title": "Procedure names are unique within a script or class",
+      "domain": "server-scripts",
+      "status": "active",
+      "level": "authoritative",
+      "severity": "error",
+      "applies_to": [
+        "server_script",
+        "class",
+        "ssl_data_source"
+      ],
+      "rule": "Do not define two `:PROCEDURE` blocks with the same name (case-insensitive) in one file or across scripts joined by `:INCLUDE`; duplicate procedure names stop the file from compiling.",
+      "rationale": "Procedure names in SSL are case-insensitive, so `:PROCEDURE Total;` and\n`:PROCEDURE total;` declare the same procedure. Because top-level `:INCLUDE`\nsplices the included script's text into the host script before compilation, a\nprocedure defined in an included script shares the same namespace and collides\nthe same way. A duplicate stops the entire file from compiling, making every\nprocedure in it unreachable.",
+      "exceptions": "A `:PROCEDURE` inside a `:BEGININLINECODE` body is stored text retrieved via\n`GetInlineCode()`, not a procedure of the enclosing file, so it does not collide\nwith the host script's procedures. Two separate scripts or classes that are not\njoined by `:INCLUDE` may each define a procedure with the same name.",
+      "examples": {
+        "good": [
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE Total;\n\t:RETURN 1;\n:ENDPROC;\n\n:PROCEDURE Subtotal;\n\t:RETURN 2;\n:ENDPROC;\n"
+          }
+        ],
+        "bad": [
+          {
+            "lang": "ssl",
+            "code": ":PROCEDURE Total;\n\t:RETURN 1;\n:ENDPROC;\n\n:PROCEDURE total;\n\t:RETURN 2;\n:ENDPROC;\n"
+          }
+        ]
+      },
+      "enforced_by": [
+        "lsp:diag.duplicate_procedure"
+      ],
+      "categories": [
+        "procedures"
+      ],
+      "related_elements": [
+        "PROCEDURE",
+        "INCLUDE"
+      ],
+      "schema_paths": [
+        "lints.compile_errors.rules"
+      ],
+      "aliases": [],
+      "issues": [],
+      "source": "rules/server-scripts/duplicate_procedure.md"
+    },
+    {
+      "id": "unknown_procedure",
+      "title": "Procedure and method call targets must exist",
+      "domain": "server-scripts",
+      "status": "active",
+      "level": "authoritative",
+      "severity": "warning",
+      "applies_to": [
+        "server_script",
+        "class"
+      ],
+      "rule": "Verify every `DoProc`, `ExecFunction` and method call target exists in the target script or class; calling a procedure or method that does not exist fails at compile time or run time.",
+      "rationale": "A single-letter typo in a `DoProc`, `ExecFunction`, or object method target\nturns a call into a compile-time or run-time failure. In an editor workspace,\nthe language server checks same-file `DoProc(\"Name\")` calls, three-part\n`ExecFunction(\"Category.Script.Proc\")` / `DoProc(...)` calls whose target script\nis in the workspace, `oObj:Method()` calls whose variable's class hierarchy is\nin the workspace, and `Me:` / `Base:` calls in classes whose parent chain is in\nthe workspace.",
+      "exceptions": "Built-in object methods (such as `AddProperty`, `GetProperty`, `SetProperty`,\n`IsProperty`, `IsMethod`, `InvokeMethod`, `Serialize`, `GetMethods`,\n`GetProperties`, `ToJson`, `OverridePropertyHandlers`, `Invoke`,\n`GetDynamicFieldNames`, and the `_CallBuiltin*Property` handlers) and\n`Constructor` exist on every object. Dynamic properties/fields can be added at\nrun time and are not method calls. A script included into another script may\ncall procedures declared in the host script, and scripts or classes outside the\nlocal workspace cannot be resolved locally.",
+      "examples": {
+        "good": [
+          {
+            "lang": "ssl",
+            "code": ":DECLARE nTotal;\n\nnTotal := DoProc(\"AddUp\", {1, 2});\n\n:RETURN nTotal;\n\n:PROCEDURE AddUp;\n\t:PARAMETERS nA, nB;\n\n\t:RETURN nA + nB;\n:ENDPROC;\n"
+          }
+        ],
+        "bad": [
+          {
+            "lang": "text",
+            "code": "nTotal := DoProc(\"AddUpp\", {1, 2});\nnTotal := ExecFunction(\"Orders.Helpers.Totl\", {1, 2});\n"
+          }
+        ]
+      },
+      "enforced_by": [
+        "lsp:diag.unknown_procedure",
+        "reviewer"
+      ],
+      "categories": [
+        "procedures"
+      ],
+      "related_elements": [
+        "DoProc",
+        "ExecFunction"
+      ],
+      "schema_paths": [],
+      "aliases": [],
+      "issues": [],
+      "source": "rules/server-scripts/unknown_procedure.md"
     },
     {
       "id": "execfunction_for_external_scripts",
@@ -8984,13 +9181,17 @@
         "sql_data_source"
       ],
       "rule": "Data source files use inline `:PARAMETERS` defaults with `:=` instead of separate `:DEFAULT` statements.",
-      "rationale": "Data source files are preprocessed before they run. The builder rewrites the\ninline form `:PARAMETERS p1 := val1, p2 := val2;` into\n`:PARAMETERS p1, p2; :DEFAULT p1, val1; :DEFAULT p2, val2;` itself, so a\nhand-written `:DEFAULT` does not belong in a data source. The `:=` form is the\nrequired syntax there, so a reviewer must not flag it as incorrect.",
-      "exceptions": "Ordinary server scripts and class files still use `:PARAMETERS` followed by\n`:DEFAULT`. This rule applies to data source files only.",
+      "rationale": "Data source files are preprocessed before they run. The builder rewrites the\ndata source's first uppercase `:PARAMETERS p1 := val1, p2 := val2;` into\n`:PARAMETERS p1, p2; :DEFAULT p1, val1; :DEFAULT p2, val2;` itself, so a\nhand-written `:DEFAULT` does not belong in the data source's parameter scope.\nThe `:=` form is the required syntax there, so a reviewer must not flag it as\nincorrect.",
+      "exceptions": "Ordinary server scripts and class files still use `:PARAMETERS` followed by\n`:DEFAULT`. Inside an SSL data source, the builder rewrites only the first\nuppercase `:PARAMETERS` statement: helper `:PROCEDURE` blocks defined after the\ndata source's `:PARAMETERS` (and any later `:PARAMETERS`) are plain SSL, where\n`:DEFAULT` is the required way to default parameters and inline `:=` does not\ncompile.",
       "examples": {
         "good": [
           {
             "lang": "ssl kind=ds",
             "code": ":PARAMETERS sStatus := \"A\", nMaxRows := 100;\n\n:RETURN SQLExecute(\"SELECT sample_id FROM sample WHERE status = ?sStatus?\");\n"
+          },
+          {
+            "lang": "ssl kind=ds",
+            "code": ":PARAMETERS sStatus := \"A\";\n\n:RETURN DoProc(\"FormatStatus\", {sStatus});\n\n:PROCEDURE FormatStatus;\n\t:PARAMETERS sValue;\n\t:DEFAULT sValue, \"A\";\n\n\t:RETURN Upper(sValue);\n:ENDPROC;\n"
           }
         ],
         "bad": [
@@ -9035,8 +9236,8 @@
         "sql_data_source"
       ],
       "rule": "Give every data-source parameter an inline `:=` default; a parameter without one makes the data source fail when it runs.",
-      "rationale": "The data source builder needs a default for each parameter it rewrites. When\none is missing, the data source fails at run time with\n`No default value for one or more parameters.`, even when the caller passes a\nvalue for that parameter.",
-      "exceptions": null,
+      "rationale": "The data source builder needs a default for each parameter it rewrites. When\none is missing, the data source fails at run time with\n`No default value for one or more parameters.`, even when the caller passes a\nvalue for that parameter. Because the SSL data-source preprocessor rewrites\nonly the first uppercase `:PARAMETERS` statement (reading to its first `;`),\nplace the data source's `:PARAMETERS` before any helper `:PROCEDURE` blocks and\navoid comments containing `;` or `,` inside its default expressions.",
+      "exceptions": "Helper `:PROCEDURE` blocks defined after an SSL data source's `:PARAMETERS`\nstatement are plain SSL and use ordinary `:PARAMETERS` plus `:DEFAULT` rather\nthan inline `:=` defaults.",
       "examples": {
         "good": [
           {
@@ -9117,6 +9318,50 @@
       "aliases": [],
       "issues": [],
       "source": "rules/data-sources/datasource_empty_parameters.md"
+    },
+    {
+      "id": "datasource_repeated_parameters",
+      "title": "At most one :PARAMETERS statement in a SQL data source",
+      "domain": "data-sources",
+      "status": "active",
+      "level": "authoritative",
+      "severity": "error",
+      "applies_to": [
+        "sql_data_source"
+      ],
+      "rule": "Declare all SQL data-source parameters in a single `:PARAMETERS` statement; a second `:PARAMETERS` statement declares nothing and is sent to the database as SQL.",
+      "rationale": "A SQL data source is preprocessed from its first `:PARAMETERS` statement only.\nAny second `:PARAMETERS` line neither declares parameters nor strips its text\nfrom the query — the raw `:PARAMETERS ...;` line reaches the database and fails\nas invalid SQL, and any `@name` placeholder referencing its names is undeclared.",
+      "exceptions": "A `:PARAMETERS` sequence inside a SQL comment (`--` or `/* ... */`) is comment\ntext, not a statement. A single `:PARAMETERS` statement may span multiple lines\nwith comma-separated parameter entries.",
+      "examples": {
+        "good": [
+          {
+            "lang": "ssl kind=ds",
+            "code": ":DSN := DATABASE;\n:PARAMETERS sStatus := \"A\", nLimit := 50;\n\nSELECT sampleid, status\nFROM sample\nWHERE status = @sStatus\n"
+          }
+        ],
+        "bad": [
+          {
+            "lang": "ssl kind=ds",
+            "code": ":PARAMETERS sStatus := \"A\";\n:PARAMETERS nLimit := 50;\n\nSELECT sampleid, status\nFROM sample\nWHERE status = @sStatus\n"
+          }
+        ]
+      },
+      "enforced_by": [
+        "lsp:diag.datasource_repeated_parameters"
+      ],
+      "categories": [
+        "data-sources"
+      ],
+      "related_elements": [
+        "PARAMETERS",
+        "RunDS"
+      ],
+      "schema_paths": [
+        "module_structure.data_source_modules.lint_rules"
+      ],
+      "aliases": [],
+      "issues": [],
+      "source": "rules/data-sources/datasource_repeated_parameters.md"
     },
     {
       "id": "datasource_not_script_layout",
@@ -9307,7 +9552,7 @@
         "sql_data_source"
       ],
       "rule": "In a SQL data source, a semicolon only ends a builder directive or `:PARAMETERS`; the body runs as one SQL command, so any other semicolon outside a comment or string literal is misplaced.",
-      "rationale": "A SQL data source's body runs as one SQL command, so a semicolon that does not\nend a builder directive or `:PARAMETERS` is a stray statement separator. The\nserver refuses the whole document:\n`Invalid SQL statement: remove any misplaced semicolons(;)`. The common case is\na banner ended with `*/;`, which is correct in an SSL data source and wrong in\na SQL one. Other cases are a `;` on a line of its own, a doubled `;;`, and a\ntrailing `;` after the query.",
+      "rationale": "A SQL data source's body runs as one SQL command, so a semicolon that does not\nend a builder directive or `:PARAMETERS` is a stray statement separator. The\nserver refuses the whole document:\n`Invalid SQL statement: remove any misplaced semicolons(;)`. The common case is\na banner ended with `*/;`, which is correct in an SSL data source and wrong in\na SQL one. Other cases are a `;` on a line of its own, a doubled `;;`, and a\ntrailing `;` after the query. Conversely, every builder directive and\n`:PARAMETERS` statement in the header must end with its own `;` (omitting it is\nreported as `missing_semicolon`).",
       "exceptions": "Semicolons inside SQL comments and quoted SQL literals are content.",
       "examples": {
         "good": [
@@ -9432,7 +9677,7 @@
         "sql_data_source"
       ],
       "rule": "SQL data-source builder directives (`:DSN`, `:TABLENAME`, `:NULLASBLANK`, `:INVARIANTDATECOLUMNS`) are preprocessed before compilation and are not normal SSL keywords; do not flag them as unknown keywords.",
-      "rationale": "`:DSN`, `:TABLENAME`, `:NULLASBLANK` and `:INVARIANTDATECOLUMNS` configure how\na SQL data source runs. The builder handles them before the data source runs,\nso they are not part of the SSL keyword set. A reviewer or formatter must not\nreport them as unknown keywords, and must not remove them.",
+      "rationale": "`:DSN`, `:TABLENAME`, `:NULLASBLANK` and `:INVARIANTDATECOLUMNS` configure how\na SQL data source runs. The builder handles well-formed directives before the\ndata source runs, so they are not part of the SSL keyword set. A reviewer or\nformatter must not report valid directives as unknown keywords, and must not\nremove them. Malformed or duplicate directives that the builder cannot strip\nremain in the SQL and fail execution (see `builder_directive_left_in_sql`).",
       "exceptions": null,
       "examples": {
         "good": [
@@ -9461,6 +9706,53 @@
       "aliases": [],
       "issues": [],
       "source": "rules/data-sources/no_flag_builder_directives.md"
+    },
+    {
+      "id": "builder_directive_left_in_sql",
+      "title": "Write SQL data-source builder directives in valid single-word form",
+      "domain": "data-sources",
+      "status": "active",
+      "level": "authoritative",
+      "severity": "error",
+      "applies_to": [
+        "sql_data_source"
+      ],
+      "rule": "Write each SQL data-source builder directive (`:DSN`, `:TABLENAME`, `:NULLASBLANK`) once with `:=` and a single-word value (for example `:NULLASBLANK := true;`, not `.T.`) ending in `;`; malformed or duplicate directives are left in the SQL and fail execution.",
+      "rationale": "The SQL data-source preprocessor extracts directives before sending the query\nto the database. When a directive does not match the syntax the builder strips\n— for example using an SSL boolean literal (`.T.` or `.F.`) instead of `true` /\n`false`, writing `=` instead of `:=`, leaving the value blank, or repeating a\ndirective with a different value after `:PARAMETERS` — the directive text is\nleft in the SQL string and causes a database syntax error at run time.",
+      "exceptions": "`:INVARIANTDATECOLUMNS` accepts a comma-separated list of column names up to\n`;`. Directives before the first `:PARAMETERS` are stripped along with the\nheader before `:PARAMETERS` (though `:NULLASBLANK` still expects `true` or\n`false`). SSL data sources do not use builder directives.",
+      "examples": {
+        "good": [
+          {
+            "lang": "ssl kind=ds",
+            "code": ":DSN := DATABASE;\n:TABLENAME := sampleList;\n:NULLASBLANK := false;\n:PARAMETERS sStatus := \"A\";\n\nSELECT sampleid, status\nFROM sample\nWHERE status = @sStatus\n"
+          }
+        ],
+        "bad": [
+          {
+            "lang": "ssl kind=ds",
+            "code": ":NULLASBLANK := .F.;\n\nSELECT sampleid, status\nFROM sample\n"
+          },
+          {
+            "lang": "ssl kind=ds",
+            "code": ":PARAMETERS sStatus := \"A\";\n:DSN := DATABASE;\n:DSN := DICTIONARY;\n\nSELECT sampleid, status\nFROM sample\nWHERE status = @sStatus\n"
+          }
+        ]
+      },
+      "enforced_by": [
+        "lsp:diag.builder_directive_left_in_sql"
+      ],
+      "categories": [
+        "data-sources"
+      ],
+      "related_elements": [
+        "RunDS"
+      ],
+      "schema_paths": [
+        "module_structure.data_source_modules.lint_rules"
+      ],
+      "aliases": [],
+      "issues": [],
+      "source": "rules/data-sources/builder_directive_left_in_sql.md"
     },
     {
       "id": "builder_directives_datasource_only",
@@ -9753,8 +10045,8 @@
         "ssl_data_source"
       ],
       "rule": "`SQLExecute` is the only database API that supports named `?param?` substitution; do not use `?param?` markers with other database functions. Its markers reference in-scope SSL variables by name. Canonical shape: `SQLExecute(\"UPDATE T SET COL = ?sValue? WHERE ID = ?nId?\");`",
-      "rationale": "`SQLExecute` reads each `?name?` marker as an SSL expression, usually a\nvariable in scope, and substitutes its value. The other database functions\ntreat `?` as a positional marker and bind values from an array, so a\n`?name?` marker reaches the database as text and the query fails. Because\n`SQLExecute` takes its values from the markers, its second argument is a\nconnection name: an array passed there is not a values array.",
-      "exceptions": "`GetSSLDataset` uses `@name` markers with name and value arrays (see\n`getssldataset_at_name_markers`).",
+      "rationale": "`SQLExecute` reads each `?name?` marker as an SSL expression, usually a\nvariable in scope, and substitutes its value. The other database functions do\nnot substitute `?name?` — `RunSQL`, `LSearch`, `LSelect`, `LSelect1`,\n`LSelectC`, `GetDataSet`, and related functions treat `?` as a positional\nmarker and bind values from an array, while `GetSSLDataset` uses `@name`\nmarkers with parallel name and value arrays — so a `?name?` marker reaches the\ndatabase as text and the query fails. Because `SQLExecute` takes its values\nfrom the markers, its second argument is a connection name: an array passed\nthere is not a values array.",
+      "exceptions": "`GetSSLDataset` uses `@name` markers with name and value arrays (see\n`getssldataset_at_name_markers`). A `?name?` sequence inside a single-quoted\nSQL literal of a complete SQL argument (such as `LSearch(\"SELECT '?x?' AS a\")`)\nis literal SQL text, not a placeholder.",
       "examples": {
         "good": [
           {
@@ -9766,6 +10058,10 @@
           {
             "lang": "ssl",
             "code": ":DECLARE sStatus, aRows;\nsStatus := \"Logged\";\naRows := LSelect1(\"SELECT ordno FROM ordtask WHERE status = ?sStatus?\");\n"
+          },
+          {
+            "lang": "ssl",
+            "code": ":DECLARE sStatus, oDs;\nsStatus := \"Logged\";\noDs := GetSSLDataset(\"SELECT ordno FROM ordtask WHERE status = ?sStatus?\", {}, {});\n"
           }
         ]
       },
@@ -9782,7 +10078,8 @@
         "LSelect",
         "LSelect1",
         "LSelectC",
-        "GetDataSet"
+        "GetDataSet",
+        "GetSSLDataset"
       ],
       "schema_paths": [
         "sql.parameters.named_supported_by"
@@ -10284,7 +10581,7 @@
         "embedded_sql"
       ],
       "rule": "Use multiline SQL strings for non-trivial queries and put major clauses on separate lines.",
-      "rationale": "A query laid out one clause per line can be read, compared and reviewed\nclause by clause. The formatter keeps a multi-line string in the canonical\ncompact layout, but leaves a single-line string that fits its line exactly as\nwritten.",
+      "rationale": "A query laid out one clause per line can be read, compared and reviewed\nclause by clause. The formatter keeps a multi-line SQL string passed to a SQL\nfunction (or held in a single-use local variable passed only to a SQL function)\nin the canonical compact layout, leaves a single-line string that fits its line\nas written, and by default leaves standalone string literals untouched so prose\nmessages are not rewritten.",
       "exceptions": "A short, simple lookup (one table, one condition) may stay on one line.",
       "examples": {
         "good": [
@@ -10643,7 +10940,7 @@
         "sql_data_source"
       ],
       "rule": "Preserve the author's casing for table names, column names and aliases; force-folding is dialect-conditional (safe on Oracle, but breaks case-sensitive SQL Server collations), so lowercase only Oracle-only code.",
-      "rationale": "On Oracle, unquoted identifiers are case-insensitive, so folding them is\nsafe. On SQL Server, identifier comparison follows the database collation, and\non a case-sensitive collation `RESULTS` and `results` name different objects.\nA STARLIMS environment may run on either, so preserving the author's casing is\nthe only safe default. Double-quoted identifiers are never re-cased.",
+      "rationale": "On Oracle, unquoted identifiers are case-insensitive, so folding them is\nsafe. On SQL Server, identifier comparison follows the database collation, and\non a case-sensitive collation `RESULTS` and `results` name different objects.\nA STARLIMS environment may run on either, so preserving the author's casing is\nthe only safe default. Double-quoted identifiers are never re-cased, and under\nthe default `preserve` mode the formatter also keeps the author's casing on\ncolumn, table, and alias names spelled like SQL function names (when not called\nwith `(`) or everyday SQL keywords (`Count`, `Year`, `Level`, `Key`, `Date`,\n`First`, and similar names) where they stand as identifiers.",
       "exceptions": "Code that only ever runs on Oracle may lowercase identifiers; the formatter\nsetting `ssl.format.sql.identifierCase: lower` is that opt-in.",
       "examples": {
         "good": [
@@ -11877,6 +12174,51 @@
       "aliases": [],
       "issues": [],
       "source": "rules/classes/me_base_for_method_calls.md"
+    },
+    {
+      "id": "unknown_method",
+      "title": "Me method calls must target a declared method",
+      "domain": "classes",
+      "status": "active",
+      "level": "authoritative",
+      "severity": "error",
+      "applies_to": [
+        "class"
+      ],
+      "rule": "Every `Me:Method()` call in a `:CLASS` must name a declared method (or a built-in object method); calling a nonexistent method on `Me` stops the class from compiling.",
+      "rationale": "`Me:Method()` calls are resolved when the class compiles. A typo in a method\nname stops the entire class from loading, even if the branch containing the call\nis never reached at run time. Method names are matched case-insensitively.",
+      "exceptions": "Built-in methods available on every SSL object (`AddProperty`, `GetProperty`,\n`SetProperty`, `IsProperty`, `IsMethod`, `InvokeMethod`, `Serialize`,\n`GetMethods`, `GetProperties`, `ToJson`, `OverridePropertyHandlers`, `Invoke`,\n`GetDynamicFieldNames`, and the `_CallBuiltin*Property` property-handler\nmethods) and `Constructor` are valid without being declared in the class.\nField reads and writes (`Me:nCount`, `Me:nNew := 1`) are not method calls, and\ntext inside a `:BEGININLINECODE` body is not part of the enclosing class.",
+      "examples": {
+        "good": [
+          {
+            "lang": "ssl",
+            "code": ":CLASS DueRule;\n\n:PROCEDURE Check;\n\t:PARAMETERS nValue;\n\n\t:RETURN Me:Triple(nValue);\n:ENDPROC;\n\n:PROCEDURE Triple;\n\t:PARAMETERS nValue;\n\n\t:RETURN nValue * 3;\n:ENDPROC;\n"
+          }
+        ],
+        "bad": [
+          {
+            "lang": "ssl",
+            "code": ":CLASS DueRule;\n\n:PROCEDURE Check;\n\t:PARAMETERS nValue;\n\t:RETURN Me:Tripel(nValue);\n:ENDPROC;\n\n:PROCEDURE Triple;\n\t:PARAMETERS nValue;\n\t:RETURN nValue * 3;\n:ENDPROC;\n"
+          }
+        ]
+      },
+      "enforced_by": [
+        "lsp:diag.unknown_method"
+      ],
+      "categories": [
+        "classes"
+      ],
+      "related_elements": [
+        "me",
+        "base",
+        "CLASS"
+      ],
+      "schema_paths": [
+        "lints.compile_errors.rules"
+      ],
+      "aliases": [],
+      "issues": [],
+      "source": "rules/classes/unknown_method.md"
     },
     {
       "id": "createudobject_category_qualified",

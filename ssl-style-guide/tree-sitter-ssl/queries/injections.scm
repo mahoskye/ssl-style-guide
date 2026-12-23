@@ -20,5 +20,5 @@
 ((call_expression
   function: (identifier) @_fn
   arguments: (arguments (expression (or_expression (and_expression (equality_expression (relational_expression (shift_expression (arithmetic_expression (term (power (unary (primary_expression (string) @injection.content)))))))))))))
-  (#match? @_fn "(?i)^(SQLExecute|RunSQL|LSearch|LSelect|LSelect1|LSelectC|GetDataSet|GetDataSetEx|GetDataSetXMLFromSelect|GetDataSetWithSchemaFromSelect|GetNETDataSet|XmlExportSql|GetTables)$")
+  (#match? @_fn "(?i)^(SQLExecute|RunSQL|LSearch|LSelect|LSelect1|LSelectC|GetDataSet|GetDataSetEx|GetDataSetXMLFromSelect|GetDataSetWithSchemaFromSelect|GetNETDataSet|GetSSLDataset|XmlExportSql|GetTables)$")
   (#set! injection.language "sql"))

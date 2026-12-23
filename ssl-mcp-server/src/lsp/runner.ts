@@ -159,6 +159,18 @@ export type SslInput = ({ code: string } | { file: string }) & {
  * line 1. doproc_args_not_array_literal (v0.32.0) is an error, so it
  * flips `valid`: the script does not compile. iif_guard_ineffective
  * (v0.33.0) is a warning.
+ * From v0.36.0 six additional error codes can flip `valid`:
+ * missing_semicolon (unterminated final statement or SQL data-source header
+ * statement), datasource_repeated_parameters (second :PARAMETERS in a SQL
+ * data source), unknown_method (Me:Method() to a missing method in a
+ * self-contained class), glued_logical_operator (.AND./.OR./.NOT. glued to
+ * a preceding name or whole number, or a dot glued to a colon keyword),
+ * duplicate_procedure (same-file duplicate :PROCEDURE name), and
+ * builder_directive_left_in_sql (malformed or duplicate SQL data-source
+ * builder directive). comment_runs_into_code is a new warning when a
+ * multi-line comment lacking ';' swallows the next statement.
+ * unknown_procedure (also v0.36.0, warning) is editor/workspace-only and
+ * does not run under single-file --validate.
  * hungarian_type_mismatch reports a name whose prefix promises one type
  * over an expression producing another. --strict adds the three checks
  * an editor withholds because a human mid-edit has names that are
@@ -176,7 +188,7 @@ export type SslInput = ({ code: string } | { file: string }) & {
  * rule audits a codebase against the naming convention and reports every
  * declared name lacking a prefix, so on a codebase that does not use the
  * convention it reports most of the file — measured at 31,219 hits
- * against hungarian_type_mismatch's 477 over a production corpus, more
+ * against hungarian_type_mismatch's 477 on real SSL files, more
  * than half the output in 40% of files. Correct, but it would crowd out
  * the findings a reviewer can act on. --hungarian-types is silent on
  * unprefixed names by construction.
@@ -213,6 +225,14 @@ function isDataSourcePath(file: string): boolean {
  * sequence or a NUL byte); older binaries replaced such bytes and exited
  * 0. stdout is then empty, or cut short if writing it failed, so callers
  * must not use it.
+ *
+ * Since v0.36.0, embedded SQL detection outside SQL function calls
+ * (`detectSQLStrings`) is off by default: only SQL strings passed directly
+ * to SQL functions or held in a single-use local variable passed solely to
+ * a SQL function are laid out as SQL (leaving prose messages and other
+ * strings untouched). `:BEGININLINECODE` bodies are preserved byte-for-byte
+ * like `:REGION` bodies, and UTF-8 BOMs and bare-CR line endings are handled
+ * without corrupting layout.
  */
 export async function formatSsl(input: SslInput): Promise<LspRunResult> {
   const dsFlag = input.isDataSource ? ["--ds"] : [];

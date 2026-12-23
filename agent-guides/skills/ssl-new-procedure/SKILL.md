@@ -23,12 +23,18 @@ Generate a new SSL procedure skeleton using `$ARGUMENTS` (first token is the pro
    name unless the user explicitly wants to shadow the built-in.
 
 3. **Use these core SSL rules in the scaffold:**
-   <!-- rules: id=keyword_uppercase,statement_semicolon,no_semicolon_in_comment_text,indent_tabs_preferred,one_statement_per_line,equals_vs_strict_equals,parameters_first,default_after_parameters,declare_locals_at_start,doproc_for_same_file_procedures,doproc_args_not_array_literal,try_requires_handler,single_catch_per_try,try_and_finally_bodies_not_empty,no_control_exit_in_finally wrap=80 -->
+   <!-- rules: id=keyword_uppercase,statement_semicolon,no_semicolon_in_comment_text,comment_runs_into_code,glued_logical_operator,indent_tabs_preferred,one_statement_per_line,equals_vs_strict_equals,parameters_first,default_after_parameters,declare_locals_at_start,duplicate_procedure,doproc_for_same_file_procedures,doproc_args_not_array_literal,try_requires_handler,single_catch_per_try,try_and_finally_bodies_not_empty,no_control_exit_in_finally wrap=80 -->
    - Colon-prefixed SSL keywords are uppercase and case-sensitive, for example
      `:IF` and `:BEGINCASE`.
    - Almost every SSL statement, including comments, must end with a semicolon.
    - Never include a semicolon inside comment text; the first semicolon ends the
      comment and the remaining text becomes executable code.
+   - End every `/*` comment with its own `;`; a comment without one runs through
+     the next line to that statement's `;` and silently prevents the statement
+     from running.
+   - Put a space before `.AND.`, `.OR.` and `.NOT.` after a name or whole
+     number, and after a colon keyword before a dot: `nA.AND.nB`,
+     `nA>0.AND.nB>0` and `:IF.NOT.b` do not parse as operators.
    - Prefer tabs for indentation; if the file already uses spaces, preserve
      4-space indentation.
    - Use one statement per line.
@@ -38,6 +44,9 @@ Generate a new SSL procedure skeleton using `$ARGUMENTS` (first token is the pro
    - `:DEFAULT` must immediately follow `:PARAMETERS`.
    - Declare locals at the start of the script or procedure; this is a style
      preference, because `:DECLARE` is valid anywhere a statement is.
+   - Do not define two `:PROCEDURE` blocks with the same name (case-insensitive)
+     in one file or across scripts joined by `:INCLUDE`; duplicate procedure
+     names stop the file from compiling.
    - Use `DoProc("ProcName", {args})` for same-file script procedures.
    - When you name a same-file procedure with a string literal, write its
      arguments as an array literal in the `DoProc` call, as in

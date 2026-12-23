@@ -172,12 +172,18 @@ Generate a new SSL class skeleton using `$ARGUMENTS` (first token is the class n
 ---
 
 7. **Apply these rules:**
-   <!-- rules: id=class_fields_declared_at_class_level,omit_parameters_when_none,procedure_class_pascal_case,me_base_for_method_calls,underscore_private_convention,visibility_annotations_script_only,base_constructor_with_parameters,execfunction_not_class_file,one_class_per_file,get_last_ssl_error_in_catch,clear_last_ssl_error_after_handling,raise_error_inside_handling_try,no_raise_error_in_catch,every_raise_has_handler_boundary wrap=80 -->
+   <!-- rules: id=class_fields_declared_at_class_level,omit_parameters_when_none,procedure_class_pascal_case,duplicate_procedure,me_base_for_method_calls,unknown_method,underscore_private_convention,visibility_annotations_script_only,base_constructor_with_parameters,execfunction_not_class_file,one_class_per_file,get_last_ssl_error_in_catch,clear_last_ssl_error_after_handling,raise_error_inside_handling_try,no_raise_error_in_catch,every_raise_has_handler_boundary wrap=80 -->
    - Declare class fields with `:DECLARE` at class level, not inside methods.
    - Leave out `:PARAMETERS` and `:DEFAULT` when a procedure or method takes no
      parameters.
    - Procedures and classes use PascalCase.
+   - Do not define two `:PROCEDURE` blocks with the same name (case-insensitive)
+     in one file or across scripts joined by `:INCLUDE`; duplicate procedure
+     names stop the file from compiling.
    - Call sibling or inherited methods with `Me:Method()` and `Base:Method()`.
+   - Every `Me:Method()` call in a `:CLASS` must name a declared method (or a
+     built-in object method); calling a nonexistent method on `Me` stops the
+     class from compiling.
    - Underscore-prefixed members (`_name`) are excluded from reflection — this
      is the SSL private convention.
    - Do not put `/*@private;` or `/*@protected;` on class methods; they affect

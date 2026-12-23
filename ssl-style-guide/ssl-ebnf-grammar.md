@@ -110,7 +110,7 @@ This grammar uses Extended Backus-Naur Form (EBNF) with the following convention
 ```ebnf
 (*
     SSL (STARLIMS Scripting Language) Version 11 EBNF Grammar
-    Last updated: 2026-10-13
+    Last updated: 2026-12-22
     Documents the authoritative syntax of SSL v11.
 *)
 
@@ -138,7 +138,7 @@ BlockStatement ::=
 (* Class definitions *)
 ClassDefinition ::= ClassDeclaration [InheritStatement] {ClassFieldDeclaration} {MethodDeclaration} [ConstructorDeclaration {MethodDeclaration}] (* INHERIT, then fields, then methods. Constructor may sit anywhere among the methods; placing it last is a convention *)
 ClassDeclaration ::= ":" "CLASS" [Identifier] ";" (* Class name is syntactically optional *)
-InheritStatement ::= ":" "INHERIT" (Identifier | QualifiedIdentifier) ";" (* Supports qualified names like "Category.ClassName" *)
+InheritStatement ::= ":" "INHERIT" (Identifier | QualifiedIdentifier) ";" (* Supports unquoted qualified names like Category.ClassName; a plain or quoted name does not compile *)
 ClassFieldDeclaration ::= ":" "DECLARE" IdentifierList ";" (* Used for class fields *)
 MethodDeclaration ::= ProcedureStatement (* Methods are defined like procedures within a class context *)
 ConstructorDeclaration ::= ProcedureStatement (* Must be named "Constructor" (case-insensitive); if omitted, an empty zero-argument constructor is auto-generated *)
@@ -151,9 +151,9 @@ ProcedureEnd ::= ":" "ENDPROC" ";"
 
 (* Parameter declarations — procedure-level; semicolons are explicit here because these are not wrapped by the Statement production *)
 ParameterDeclaration ::= ":" "PARAMETERS" IdentifierList ";"
-DefaultParameterDeclaration ::= ":" "DEFAULT" DefaultParameterPair ";"
+DefaultParameterDeclaration ::= ":" "DEFAULT" DefaultParameterPair {"," DefaultParameterPair} ";" (* Multiple pairs on one :DEFAULT line are valid; one pair per :DEFAULT line is preferred style *)
 
-(* Parameter default values — one identifier/expression pair per :DEFAULT line *)
+(* Parameter default values — identifier/expression pairs *)
 DefaultParameterPair ::= Identifier "," Expression
 
 (* Conditional statements *)
@@ -209,7 +209,7 @@ DeclarationStatement ::= (
 )
 ParametersStatement ::= ":" "PARAMETERS" IdentifierList (* Must appear before any other statements *)
 DeclareStatement ::= ":" "DECLARE" IdentifierList (* Regular statement — can appear anywhere *)
-DefaultStatement ::= ":" "DEFAULT" DefaultParameterPair (* Must immediately follow :PARAMETERS *)
+DefaultStatement ::= ":" "DEFAULT" DefaultParameterPair {"," DefaultParameterPair} (* Must immediately follow :PARAMETERS *)
 PublicStatement ::= ":" "PUBLIC" IdentifierList (* Regular statement — can appear anywhere *)
 IncludeStatement ::= ":" "INCLUDE" IncludeTarget (* Resolved as a textual paste; place early for clarity *)
 IncludeTarget ::= Identifier | QualifiedIdentifier | StringLiteral (* quoted targets also occur: :INCLUDE "ScriptName"; *)
@@ -234,9 +234,9 @@ MashedLabelName ::= "LABEL" Identifier
 RegionBlock ::= RegionStart {Character} RegionEnd (* Keyword-based regions :REGION / :ENDREGION *)
 RegionStart ::= ":" "REGION" Identifier ";"
 RegionEnd ::= ":" "ENDREGION" ";"
-InlineCodeBlock ::= InlineCodeStart [Program] InlineCodeEnd (* Body is re-parsed as a complete SSL unit — may contain procedures, parameters, classes, etc. *)
-InlineCodeStart ::= ":" "BEGININLINECODE" (Identifier | QuotedIdentifier) ";" (* Name is required — bare identifier or double-quoted identifier only *)
-QuotedIdentifier ::= '"' Identifier '"' (* A double-quoted identifier form; single-quoted and bracket string forms are not accepted as inline code names *)
+InlineCodeBlock ::= InlineCodeStart [Program] InlineCodeEnd (* Body is captured verbatim up to the first :ENDINLINECODE; with a semicolon and re-parsed as a standalone SSL unit isolated from the host script's procedures, declarations, and labels *)
+InlineCodeStart ::= ":" "BEGININLINECODE" (Identifier | QuotedIdentifier) ";" (* Name is required — bare identifier or non-empty double- or single-quoted string *)
+QuotedIdentifier ::= '"' Character {Character} '"' | "'" Character {Character} "'" (* Non-empty double- or single-quoted name; empty quotes ("", '') and bracket strings ([...]) are not accepted as inline code names *)
 InlineCodeEnd ::= ":" "ENDINLINECODE" ";"
 BranchStatement ::= Identifier "(" StringLiteral ")" (* Generic branch/control flow pattern *)
 
@@ -257,7 +257,7 @@ MethodCall ::= MemberReceiver ":" Identifier "(" [ArgumentList] ")" (* Object:Me
 (* Expressions *)
 Expression ::= AssignmentExpression | OrExpression (* Assignment has the lowest precedence *)
 AssignmentExpression ::= AssignmentTarget AssignmentOperator Expression (* Right-associative and value-producing: the expression evaluates to the stored value. sStatus := sDefault := "PENDING" assigns to sDefault, then to sStatus. (i += 1) <= nCount compares the updated value. *)
-AssignmentTarget ::= VariableAccess | PropertyAccess | ArrayAccess (* A literal, function result, or other non-storable left side is rejected *)
+AssignmentTarget ::= VariableAccess | PropertyAccess | ArrayAccess (* Storable targets only: variables, properties, and elements of storable values; a bare literal, function result, or other non-storable left side is rejected *)
 AssignmentOperator ::= ":=" | "+=" | "-=" | "*=" | "/=" | "^=" | "%="
 OrExpression ::= AndExpression {".OR." AndExpression} (* .OR. — lowest logical precedence *)
 AndExpression ::= ComparisonExpression {".AND." ComparisonExpression} (* .AND. — binds tighter than .OR. *)
@@ -274,7 +274,7 @@ MultiplicativeOperator ::= "*" | "/" | "%"
 Factor ::= PowerOperand [PowerOperator Factor] (* Right-associative: 2^3^2 = 2^(3^2) = 512 *)
 PowerOperator ::= "^" | "**" (* Both forms are equivalent for exponentiation *)
 PowerOperand ::= [UnaryOperator] Primary
-UnaryOperator ::= "-" | "!" | ".NOT."
+UnaryOperator ::= "+" | "-" | "!" | ".NOT."
 
 (* Bitwise operations — SSL uses function call syntax, not infix operators *)
 (* << and >> are infix shift operators, integrated into the expression precedence chain above *)
@@ -305,12 +305,13 @@ VariableAccess ::= Identifier
 MeLiteral ::= "Me" (* Case-insensitive; reference to the current class instance; used as Me:Method() or Me:Property *)
 BaseAccess ::= "Base" ":" Identifier ["(" [ArgumentList] ")"] (* Case-insensitive; Base must always be followed by a member name; it cannot stand alone *)
 PropertyAccess ::= MemberReceiver ":" Identifier (* SSL uses colon for property access — receiver can be any postfix expression, enabling chaining like obj:prop:subprop *)
-ArrayAccess ::= Identifier ArraySubscript
+ArrayAccess ::= IndexableExpression ArraySubscript (* General 1-based indexing — supports aItems[1], oObj:Items[1], GetRows()[1], "abc"[1], {"a", "b"}[1]; this production is left-recursive through IndexableExpression *)
+IndexableExpression ::= VariableAccess | PropertyAccess | MethodCall | FunctionCall | StringLiteral | ArrayLiteral | MeLiteral | BaseAccess | "(" Expression ")"
 ArraySubscript ::= "[" Expression {"," Expression} "]" | "[" Expression "]" {("[" Expression "]")} (* Supports arr[1,2] and arr[1][2] *)
 
 (* Literals *)
 Literal ::= NumberLiteral | StringLiteral | BooleanLiteral | ArrayLiteral | NilLiteral | CodeBlockLiteral
-NumberLiteral ::= IntegerPart [DecimalPart [Exponent]] (* Scientific notation requires a decimal part: '7.0e2' works, '7e2' does not *)
+NumberLiteral ::= IntegerPart [DecimalPart [Exponent]] | DecimalPart (* Scientific notation requires both an integer part and a decimal part: '7.0e2' and '0.5e1' work, '7e2' and '.5e1' do not; leading-dot decimals like '.5' work without an exponent *)
 IntegerPart ::= Digit {Digit}
 DecimalPart ::= "." Digit {Digit} (* Ensures at least one digit after the decimal point *)
 Exponent    ::= ("e" | "E") ["+" | "-"] Digit {Digit} (* Either sign is optional; the decimal part before the exponent is not *)
@@ -368,7 +369,7 @@ Newline ::= "\n" | "\r\n" | "\r" (* Line termination characters *)
 
 11. **For Loop Structure**: For loops require an immediate iterator assignment (`:FOR i := 1 :TO 10;`) which cannot be set outside the loop declaration. The loop terminator is `:NEXT`, not `:ENDFOR`. Although `:ENDFOR` is a reserved word, it is not usable — writing it is rejected as a syntax error.
 
-12. **Array Access**: Multi-dimensional arrays can be accessed using comma notation `array[1,2]` or chained bracket notation `array[1][2]`. Array indexing is 1-based (the first element is at index 1, not 0).
+12. **Array and String Indexing**: Multi-dimensional arrays can be accessed using comma notation `array[1,2]` or chained bracket notation `array[1][2]`. Subscripting applies to variables, properties, call results, and array or string literals (`oObj:Items[1]`, `GetRows()[1]`, `"abc"[1]`, `{"a", "b"}[1]`). Indexing is 1-based (the first element or character is at index 1, not 0).
 
 13. **Date Values**: SSL has no date literal syntax. Dates are created via functions such as `CToD(sDateString)`, `DateFromNumbers(vYear, vMonth, vDay, ...)`, `Today()`, and `Now()`. Brace-delimited forms like `{2026, 3, 23}` are array literals, not dates.
 
@@ -387,11 +388,11 @@ Newline ::= "\n" | "\r\n" | "\r" (* Line termination characters *)
 
 19. **Error Handling**: SSL supports both legacy error handling with `:ERROR` and structured exception handling with `:TRY`/`:CATCH`/`:FINALLY`/`:ENDTRY`. `:ERROR` is the last section of a procedure: it protects the statements **before** it, and the statements after it, up to `:ENDPROC`, are the handler. A handler placed first protects nothing. `:RESUME`, when used, is the last statement of the handler.
 
-20. **Labels and Branching**: SSL supports legacy `:LABEL` and `Branch()` for label-based branching. The `StringLiteral` argument should typically be of the format `"LABEL actualLabelName"`. Labels are local to one procedure or script body, and a target must match the stored label text exactly, including case. A literal target that matches no label fails to compile. Only a literal target jumps: a computed target (any expression other than a string literal) never matches a label and falls through silently. An `:ERROR` handler can branch back to a label in the body; branching from the body into the handler raises at run time. Structured control flow is generally preferred when it expresses the logic clearly.
+20. **Labels and Branching**: SSL supports legacy `:LABEL` and `Branch()` for label-based branching. The `StringLiteral` argument should typically be of the format `"LABEL actualLabelName"`. Labels are local to one procedure or script body, and a target must match the stored label text exactly, including case and whitespace (spaces and tabs inside `:LABEL` text are significant). A literal target that matches no label fails to compile. Only a single- or double-quoted literal target jumps: a computed target (any variable, expression, or bracket-delimited string `[...]`) never matches a label and falls through silently. An `:ERROR` handler can branch back to a label in the body; branching from the body into the handler raises at run time. Structured control flow is generally preferred when it expresses the logic clearly.
 
 21. **Dynamic Code**: SSL supports dynamic code execution through dynamic execution functions and code blocks.
 
-22. **Inline Code and Regions**: Special blocks for storing and retrieving code snippets can be created using `:BEGININLINECODE`/`:ENDINLINECODE` and `:REGION`/`:ENDREGION`.
+22. **Inline Code and Regions**: Special blocks for storing and retrieving code snippets or raw text can be created using `:BEGININLINECODE`/`:ENDINLINECODE` and `:REGION`/`:ENDREGION`. Both capture their body text verbatim (including whitespace before the closing keyword) and end at their respective closer with its semicolon; `:BEGININLINECODE` bodies are isolated from the host script's procedures, declarations, and labels. `:REGION` requires a bare identifier name (no quotes or spaces).
 
 23. **String Delimiters**: Strings can be delimited using double quotes (`"`), single quotes (`'`), or brackets (`[text]`). SSL has no escape sequences — backslashes are literal characters.
 
@@ -437,5 +438,5 @@ When implementing a formatter for SSL, consider the following specifics that may
 9. **Special Case Handling**: Take special care with:
     - String concatenation operators
     - Spacing around property access colons
-    - Logical operators preceded by dots (`.AND.`, `.OR.`, `.T.`, `.F.`)
+    - Logical operators preceded by dots (`.AND.`, `.OR.`, `.NOT.`, `.T.`, `.F.`) — never glue a dot directly after an identifier, whole number, or colon keyword (`nA.AND.nB`, `0.AND.b`, `:IF.NOT.b`, `:RETURN.T.`), because SSL absorbs the dot into the preceding token; formatters leave glued forms as written so broken code is not silently turned into running code
     - Increment/decrement operators which should not have spaces

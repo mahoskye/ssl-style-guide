@@ -34,7 +34,11 @@ verification:
     parameters." (#82, which reversed the optional-default reading of #48).
     starlims-lsp reinstated datasource_default_required in v0.25.0, scoped to
     the data source's own parameters (procedures defined inside a data source
-    keep ordinary :PARAMETERS signatures).
+    keep ordinary :PARAMETERS signatures). From v0.36.0, starlims-lsp enforces
+    that only the first uppercase :PARAMETERS statement in an SSL data source
+    is preprocessed by the builder — put the data source's :PARAMETERS above
+    any helper procedures, and do not place comments containing `;` or `,`
+    inside its default expressions (the builder reads up to the first `;`).
 issues: ["#48", "#82"]
 ---
 
@@ -43,7 +47,16 @@ issues: ["#48", "#82"]
 The data source builder needs a default for each parameter it rewrites. When
 one is missing, the data source fails at run time with
 `No default value for one or more parameters.`, even when the caller passes a
-value for that parameter.
+value for that parameter. Because the SSL data-source preprocessor rewrites
+only the first uppercase `:PARAMETERS` statement (reading to its first `;`),
+place the data source's `:PARAMETERS` before any helper `:PROCEDURE` blocks and
+avoid comments containing `;` or `,` inside its default expressions.
+
+## Exceptions
+
+Helper `:PROCEDURE` blocks defined after an SSL data source's `:PARAMETERS`
+statement are plain SSL and use ordinary `:PARAMETERS` plus `:DEFAULT` rather
+than inline `:=` defaults.
 
 ## Examples
 

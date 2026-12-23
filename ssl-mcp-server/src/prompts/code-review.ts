@@ -46,8 +46,8 @@ export function registerCodeReviewPrompt(server: McpServer, indices: Indices): v
 
       const reviewInstructions = `Review the SSL code below for the following issues:
 - Naming: Hungarian notation compliance (prefixes: ${Array.from(indices.hungarianPrefixes.entries()).map(([p, t]) => `${p}=${t}`).join(", ")})
-- Semicolons: Each statement ends with ; — never put a semicolon inside comment text (it terminates the comment and the rest becomes executable code)
-- Keyword casing: All block keywords must be colon-prefixed UPPERCASE (:IF, :WHILE, :FOR, etc.)
+- Semicolons: Each statement ends with ; (including the last statement of the file and SQL data-source header statements) — never put a semicolon inside comment text (it terminates the comment early), and always end comments with ; so they do not swallow the next statement
+- Keyword casing: All block keywords must be colon-prefixed UPPERCASE (:IF, :WHILE, :FOR, etc.); do not glue a dot to a keyword (:IF.NOT.b) or glue .AND./.OR./.NOT. directly to a preceding name or whole number (nA.AND.nB, 0.AND.b)
 - String equality: Use == for exact string equality; = is prefix-match for strings
 - :EXITCASE: Every :CASE and :OTHERWISE block should end with :EXITCASE to prevent fallthrough, unless multi-match behavior is intentional
 - :BEGINCASE: Must contain at least one :CASE block
@@ -59,9 +59,9 @@ export function registerCodeReviewPrompt(server: McpServer, indices: Indices): v
 - SQL casing: Inside SQL strings, SQL keywords/functions should be UPPERCASE; preserve the author's identifier casing (force-folding is dialect-conditional — do not flag identifier case)
 - Legacy patterns: Flag :ERROR/:RESUME usage (prefer :TRY/:CATCH)
 - Variable declarations: Variables must be declared before use; local declarations are preferred over caller-scope lookup
-- Procedure calls: Flag bare custom procedure calls; same-file procedures must use DoProc and external entry points must use ExecFunction; a DoProc call with a bare procedure name is a compile-time error inside class methods (fully qualified Category.Script.Procedure targets work)
+- Procedure calls: Flag bare custom procedure calls; same-file procedures must use DoProc (with an array literal for arguments when the name is a literal) and external entry points must use ExecFunction; a DoProc call with a bare procedure name is a compile-time error inside class methods (fully qualified Category.Script.Procedure targets work); procedure names must be unique within a file (case-insensitive) and Me:Method() calls must target declared or built-in object methods
 - Security: Flag hardcoded credentials, unvalidated user input in SQL or system calls
-- Data source files: If the code uses :PARAMETERS with inline := defaults (e.g., :PARAMETERS p1 := val;), it is a data source file — do not flag this as incorrect syntax, do not expect separate :DEFAULT statements, and do not flag builder directives (:DSN, :TABLENAME, :NULLASBLANK, :INVARIANTDATECOLUMNS)
+- Data source files: If the code uses :PARAMETERS with inline := defaults (e.g., :PARAMETERS p1 := val;), it is a data source file — do not flag this as incorrect syntax, do not expect separate :DEFAULT statements, and do not flag valid builder directives (:DSN, :TABLENAME, :NULLASBLANK, :INVARIANTDATECOLUMNS). In SQL data sources, declare all parameters in a single :PARAMETERS statement and give :DSN/:TABLENAME/:NULLASBLANK single-word values (e.g. true/false, not .T./.F.) with no conflicting duplicates
 - Focus: ${focus}`;
 
       return {

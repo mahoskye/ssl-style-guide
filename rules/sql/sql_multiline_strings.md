@@ -17,15 +17,22 @@ verification:
   basis: convention
   note: >-
     Kept from the sql pack. The formatter breaks a single-line query into
-    clauses only when it overflows the line, so a reviewer judges the rest.
+    clauses only when it overflows the line, and from starlims-lsp v0.36.0
+    `detectSQLStrings` is off by default — the formatter lays out SQL strings
+    passed directly to SQL functions and SQL strings held in a single-use local
+    variable passed only to a SQL function, leaving other string literals as
+    written unless `ssl.format.sql.detectSQLStrings` (or `--detect-sql-strings`)
+    is enabled. A reviewer judges the rest.
 ---
 
 ## Rationale
 
 A query laid out one clause per line can be read, compared and reviewed
-clause by clause. The formatter keeps a multi-line string in the canonical
-compact layout, but leaves a single-line string that fits its line exactly as
-written.
+clause by clause. The formatter keeps a multi-line SQL string passed to a SQL
+function (or held in a single-use local variable passed only to a SQL function)
+in the canonical compact layout, leaves a single-line string that fits its line
+as written, and by default leaves standalone string literals untouched so prose
+messages are not rewritten.
 
 ## Exceptions
 

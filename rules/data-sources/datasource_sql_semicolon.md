@@ -17,7 +17,9 @@ verification:
   note: >-
     Kept from the ssl-new-datasource skill. The server refuses the whole
     document with "Invalid SQL statement: remove any misplaced semicolons(;)"
-    (#50).
+    (#50). Conversely, omitting the `;` on a SQL data-source header directive
+    or `:PARAMETERS` statement is reported from starlims-lsp v0.36.0 as
+    `missing_semicolon` (error).
 issues: ["#50"]
 ---
 
@@ -29,7 +31,9 @@ server refuses the whole document:
 `Invalid SQL statement: remove any misplaced semicolons(;)`. The common case is
 a banner ended with `*/;`, which is correct in an SSL data source and wrong in
 a SQL one. Other cases are a `;` on a line of its own, a doubled `;;`, and a
-trailing `;` after the query.
+trailing `;` after the query. Conversely, every builder directive and
+`:PARAMETERS` statement in the header must end with its own `;` (omitting it is
+reported as `missing_semicolon`).
 
 ## Exceptions
 

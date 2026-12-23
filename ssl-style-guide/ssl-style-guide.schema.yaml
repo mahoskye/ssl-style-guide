@@ -1,7 +1,7 @@
 ssl_style_guide:
   metadata:
     title: STARLIMS SSL Style Guide (Tool‑agnostic)
-    version: 1.11.0
+    version: 1.12.0
     maintainers:
     - PaperBull / maho
     sources:
@@ -23,7 +23,7 @@ ssl_style_guide:
       advisory: best-practice guidance (security, maintainability, performance)
     ssl_version: v11
     language_completeness: comprehensive
-    last_updated: 2026-12-16
+    last_updated: 2026-12-22
   authoritative_language:
     note: Sections marked here should track accepted SSL language behavior.
     sections:
@@ -179,7 +179,7 @@ ssl_style_guide:
     region:
       begin: :REGION
       end: :ENDREGION
-      note: "Current, supported body-capture construct: stores raw body text for retrieval and $placeholder$ substitution via GetRegion(sValue, vSrc, vDst). Distinct from folding-only /* region comments; the construct the style guide actually dropped was C#-style #region. Region markers inside a comment define nothing. GetRegion also finds regions defined in a script pulled in with :INCLUDE."
+      note: "Current, supported body-capture construct: takes a bare identifier name (no quotes, spaces or punctuation) and stores raw body text verbatim for retrieval and $placeholder$ substitution via GetRegion(sValue, vSrc, vDst). Formatters preserve the body and closing keyword's indentation byte-for-byte. Distinct from folding-only /* region comments; the construct the style guide actually dropped was C#-style #region. Region markers inside a comment define nothing. GetRegion also finds regions defined in a script pulled in with :INCLUDE."
     inline_code:
       begin: :BEGININLINECODE
       end: :ENDINLINECODE
@@ -187,7 +187,7 @@ ssl_style_guide:
       accepted_name_forms:
         - bare_identifier
         - quoted_identifier
-      note: "Legacy named code-storage construct that stores a named SSL body for later retrieval via GetInlineCode(sValue, aVariables) / DeleteInlineCode(sValue). The block is stored when execution reaches it, like any other statement, so a block with the same name that runs after DeleteInlineCode stores the name again. Before the block is reached, GetInlineCode returns an empty string if no inline block is stored yet, and raises 'not in scope' if a different block is. The block body does not run where the block stands."
+      note: "Legacy named code-storage construct that stores a named SSL body verbatim for later retrieval via GetInlineCode(sValue, aVariables) / DeleteInlineCode(sValue). The name is required and may be a bare identifier or a non-empty double- or single-quoted string (empty quotes and bracket strings are rejected). The body ends at the first :ENDINLINECODE; (with semicolon), is isolated from the host script's procedures, declarations and labels, and is preserved byte-for-byte by formatters (including whitespace before :ENDINLINECODE;). The block is stored when execution reaches it, like any other statement, so a block with the same name that runs after DeleteInlineCode stores the name again. Before the block is reached, GetInlineCode returns an empty string if no inline block is stored yet, and raises 'not in scope' if a different block is. The block body does not run where the block stands."
     error:
       marker: :ERROR
       resume: :RESUME  # optional — last statement of the :ERROR handler; switches to resume mode
@@ -213,6 +213,9 @@ ssl_style_guide:
       description: |
         Comments start with /* and end at the first semicolon.
         Everything between /* and ; is the comment content.
+        Omitting the comment's own ';' silently swallows the next statement up
+        to its ';' (reported as comment_runs_into_code; with a C-style */, as
+        comment_swallows_code).
         Newlines and formatting are preserved - no parsing is done.
         A comment can span multiple lines.
         This rule applies to SSL source, including ssl_data_source bodies.
@@ -1640,6 +1643,15 @@ ssl_style_guide:
         - rule: doproc_args_not_array_literal
           severity: error
           message: "DoProc with a same-file procedure name as a string literal takes its arguments only as an array literal, {arg1, arg2}. A variable, a call or an empty position there is a compile-time error."
+        - rule: glued_logical_operator
+          severity: error
+          message: "Do not glue .AND., .OR. or .NOT. directly to a preceding name or whole number (nA.AND.nB, 0.AND.b), or a dot directly to a colon keyword (:IF.NOT.b, :RETURN.T.): SSL absorbs the dot into the preceding token, so the statement fails to compile or raises an undefined-variable error."
+        - rule: duplicate_procedure
+          severity: error
+          message: "Duplicate :PROCEDURE name (case-insensitive) in the same file or across :INCLUDEd scripts stops the file from compiling."
+        - rule: unknown_method
+          severity: error
+          message: "Calling a nonexistent method via Me:Method() stops the class from compiling."
         - rule: constructor_return_value
           message: ":RETURN inside a Constructor cannot return a value."
     # END GENERATED lints.compile_errors
@@ -1679,7 +1691,7 @@ ssl_style_guide:
     label_behavior:
       level: authoritative
       token_text: "The token text includes the word LABEL — :LABEL SKIP; produces \"LABEL SKIP\". Branch() targets must include \"LABEL\" in the string."
-      scope: "Labels are visible only within their own procedure or script body, and a target must match the stored label text exactly, including case. A literal target that matches no label fails to compile."
+      scope: "Labels are visible only within their own procedure or script body, and a target must match the stored label text exactly, including case and whitespace. A literal target that matches no label fails to compile, and a bracket-delimited string is treated as a computed target."
     # END GENERATED lints.label_behavior
     # BEGIN GENERATED lints.parameter_skipping_style: edit rules/ and run bun tools/generate-rules.mjs
     parameter_skipping_style:
@@ -1898,6 +1910,11 @@ ssl_style_guide:
             The SQL body must follow the :PARAMETERS block when one is present;
             SQL text placed before :PARAMETERS is discarded during
             preprocessing. Builder directives and comments may precede it.
+            Declare all parameters in a single :PARAMETERS statement (a second
+            :PARAMETERS statement is left in the SQL and fails). Builder
+            directives (:DSN, :TABLENAME, :NULLASBLANK) require := and a
+            single-word value ending in ';' (use true/false for :NULLASBLANK,
+            not .T./.F.).
           rewritten_to: "SSL script calling GetSSLDataset()"
       lint_rules:
         - rule: no_default_statements_in_datasource
@@ -1906,9 +1923,15 @@ ssl_style_guide:
         - rule: datasource_default_required
           severity: error
           message: "Every parameter in a data source :PARAMETERS declaration must have an inline := default value. A parameter without one makes the data source fail when it runs: No default value for one or more parameters."
+        - rule: datasource_repeated_parameters
+          severity: error
+          message: "Put every SQL data-source parameter in one :PARAMETERS statement; a second :PARAMETERS statement declares nothing and is sent to the database as SQL."
         - rule: no_flag_builder_directives
           severity: info
           message: ":DSN, :TABLENAME, :NULLASBLANK, :INVARIANTDATECOLUMNS are valid builder directives in SQL data source files."
+        - rule: builder_directive_left_in_sql
+          severity: error
+          message: "SQL data-source builder directives (:DSN, :TABLENAME, :NULLASBLANK) require := and a one-word value (letters, digits, underscores) ending in ';', with no conflicting duplicates; directives the builder cannot strip remain in the SQL and cause a database error."
         - rule: datasource_undeclared_placeholder
           severity: warning
           message: "A @name placeholder in a SQL data source body has no matching :PARAMETERS declaration — it is not substituted and fails when the query executes."

@@ -10,7 +10,7 @@ rule: >-
   Almost every SSL statement, including comments, must end with a semicolon.
 categories: [formatting, control-flow]
 machine: { list: must_follow, foundation: non_negotiable }
-enforced_by: [lsp:fmt.semicolon_enforcement]
+enforced_by: [lsp:diag.missing_semicolon, lsp:fmt.semicolon_enforcement]
 schema:
   - path: comments.rules
     form: rule_text
@@ -37,14 +37,18 @@ verification:
     the agent guide's quick start rule 2 and gotcha 4, the schema's
     comments.rules entry "All comments must end with semicolon", and the
     termination values under formatting, language_features and
-    documentation.code_comments.
+    documentation.code_comments. From starlims-lsp v0.36.0, an unterminated
+    final statement (or a SQL data-source header statement missing its `;`) is
+    also reported as the missing_semicolon error; a missing `;` mid-file is
+    reported as a parse error (unexpected_token).
 ---
 
 ## Rationale
 
 The semicolon is the statement terminator, and it is also what closes a
-comment. A missing semicolon joins two statements into one that does not
-parse.
+comment. A missing semicolon mid-file joins two statements into one that does
+not parse, and a missing semicolon on the final statement (or on a SQL
+data-source header statement) stops the file from compiling.
 
 ## Examples
 
@@ -63,5 +67,4 @@ nCount := 1;
 ```ssl
 :DECLARE nCount;
 nCount := 0
-nCount := 1;
 ```
