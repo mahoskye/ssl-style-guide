@@ -103,8 +103,8 @@ Each item states the rules for one topic, with the facts that explain them.
 
 * **Labels & Branching (Legacy — prefer `:IF`/`:WHILE`/`:FOR` in new code):**
     * `:LABEL` and `Branch()` are legacy flow control. <!-- rule: label_is_legacy -->Prefer structured constructs (`:IF`/`:WHILE`/`:FOR`) over legacy `:LABEL` and `Branch()` in new code.<!-- /rule -->
-    * <!-- rule: branch_target_label -->Include the word `LABEL` in a `Branch()` target: `:LABEL SKIP;` is targeted as `Branch("LABEL SKIP")`, and the match is exact, including case.<!-- /rule --> Likewise, `:LABELSKIP;` is targeted as `Branch("LABELSKIP")`. A target without the word `LABEL`, or with different spacing or case, matches no label. Labels are visible only within their own procedure or script body. A lowercase `:label` is not a label.
-    * A literal target is resolved when the code compiles: one that matches no label (a typo, or a difference only in case) is a compile error, not a run-time failure. <!-- rule: branch_literal_target -->Pass `Branch()` its target as a string literal. A computed target (a variable, parameter or expression) never jumps: it falls through to the next statement without an error, even when its text matches the label exactly.<!-- /rule --> A computed target never jumps, even when its text matches the label exactly: the call silently falls through. To choose a target at run time, pick among literal `Branch()` calls with `:IF` or `:BEGINCASE`.
+    * <!-- rule: branch_target_label -->Include the word `LABEL` in a `Branch()` target: `:LABEL SKIP;` is targeted as `Branch("LABEL SKIP")`, and the match is exact, including case and whitespace.<!-- /rule --> Likewise, `:LABELSKIP;` is targeted as `Branch("LABELSKIP")`. A target without the word `LABEL`, or with different spacing or case, matches no label. Labels are visible only within their own procedure or script body. A lowercase `:label` is not a label.
+    * A literal target is resolved when the code compiles: one that matches no label (a typo, or a difference only in case) is a compile error, not a run-time failure. <!-- rule: branch_literal_target -->Pass `Branch()` its target as a single- or double-quoted string literal. A computed target (a variable, parameter, expression, or bracket-delimited string `[...]`) never jumps: it falls through to the next statement without an error, even when its text matches the label exactly.<!-- /rule --> A computed target never jumps, even when its text matches the label exactly: the call silently falls through. To choose a target at run time, pick among literal `Branch()` calls with `:IF` or `:BEGINCASE`.
     * An `:ERROR` handler can `Branch()` back to a label in the body, for example to retry. Branching from the body to a label inside the `:ERROR` handler raises at run time.
     * Example:
       ```ssl
@@ -157,7 +157,7 @@ Each item states the rules for one topic, with the facts that explain them.
 
 ### Functions & Procedures
 
-* **Definition:** Starts with `:PROCEDURE Name;` and ends with `:ENDPROC;`. <!-- rule: max_params_warning -->Keep procedures to at most 8 parameters; more than 20 parameters on a procedure or method draws a warning, so group related state into arrays or objects.<!-- /rule -->
+* **Definition:** Starts with `:PROCEDURE Name;` and ends with `:ENDPROC;`. <!-- rule: duplicate_procedure -->Do not define two `:PROCEDURE` blocks with the same name (case-insensitive) in one file or across scripts joined by `:INCLUDE`; duplicate procedure names stop the file from compiling.<!-- /rule --> <!-- rule: max_params_warning -->Keep procedures to at most 8 parameters; more than 20 parameters on a procedure or method draws a warning, so group related state into arrays or objects.<!-- /rule -->
 * **Return Values:** Use `:RETURN value;` to return a value from a procedure. A procedure, method or script that ends without `:RETURN value;` (no `:RETURN`, or a bare `:RETURN;`) returns the empty string `""`, not `NIL`: `Empty(result)` is `.T.` but `result == NIL` is `.F.`. A `Constructor` returns nothing.
 * **Calling Convention (CRITICAL):**
     * **Custom Procedures:** <!-- rule: no_direct_procedure_calls -->Do not call custom script procedures directly as `MyProc()`.<!-- /rule -->
@@ -195,7 +195,7 @@ Each item states the rules for one topic, with the facts that explain them.
     * `:INHERIT Category.ClassName;` specifies inheritance (optional, follows `:CLASS`). <!-- rule: inherit_qualified_name -->Write `:INHERIT` with the full `Category.ClassName` of the parent class and no quotes; a plain class name or a quoted name is a compile-time error.<!-- /rule --> Without `:INHERIT`, classes inherit from `SSLObject` by default.
     * Class contains `:DECLARE` statements and `:PROCEDURE` definitions
     * **Constructor:** Define with `:PROCEDURE Constructor;`. This is the fixed reserved name for a class constructor, not a normal method identifier. If omitted, an empty zero-argument constructor is auto-generated. <!-- rule: class_member_order -->Order class members as `:INHERIT`, then the class-level `:DECLARE` fields, then the methods.<!-- /rule --> <!-- rule: constructor_after_methods -->By convention, declare `Constructor` after the regular methods, as the last method of the class; a class that declares it first compiles and runs the same way.<!-- /rule --> <!-- rule: constructor_return_value -->`:RETURN` inside a `Constructor` cannot return a value.<!-- /rule --> <!-- rule: base_constructor_with_parameters -->With `:INHERIT`, the parent's parameterless `Constructor` runs automatically first; a parent `Constructor` that takes parameters runs only if the derived `Constructor` calls `Base:Constructor(args)`.<!-- /rule -->
-    * **Class method calls:** <!-- rule: me_base_for_method_calls -->Call sibling or inherited methods with `Me:Method()` and `Base:Method()`.<!-- /rule --> <!-- rule: doproc_in_class -->Do not call `DoProc` with a bare procedure name inside class methods; it is a compile-time error. Use `Me:Method()` or `Base:Method()`.<!-- /rule --> Fully qualified `DoProc("Category.Script.Proc", ...)` calls to deployed script procedures compile and run, and `ExecFunction` has no class-method restriction (`ExecFunction("Category.Script.Proc", ...)` works from a class method).
+    * **Class method calls:** <!-- rule: me_base_for_method_calls -->Call sibling or inherited methods with `Me:Method()` and `Base:Method()`.<!-- /rule --> <!-- rule: unknown_method -->Every `Me:Method()` call in a `:CLASS` must name a declared method (or a built-in object method); calling a nonexistent method on `Me` stops the class from compiling.<!-- /rule --> <!-- rule: doproc_in_class -->Do not call `DoProc` with a bare procedure name inside class methods; it is a compile-time error. Use `Me:Method()` or `Base:Method()`.<!-- /rule --> Fully qualified `DoProc("Category.Script.Proc", ...)` calls to deployed script procedures compile and run, and `ExecFunction` has no class-method restriction (`ExecFunction("Category.Script.Proc", ...)` works from a class method).
     * **Class fields must be qualified.** <!-- rule: field_access_via_me -->Inside class methods, access fields through `Me:fieldName` or `Base:fieldName`.<!-- /rule --> Inside a class method, a bare identifier resolves to a local variable or `:PARAMETERS` entry — **not** to a `:DECLARE` field on the class. A bare name follows normal variable lookup (local, then caller scopes, then publics): a read with nothing of that name in reach raises `Variable [name] is undefined!`, and a write may land on a caller's or a public variable. Neither touches the field.
     * **No script entry point:** A class file contains only the class definition and cannot be run as a script. `ExecFunction("Category.ClassFile")` fails at runtime, and `ExecFunction("Category.ClassFile.MethodName")` does **not** invoke the method. <!-- rule: execfunction_not_class_file -->Point `ExecFunction` at a script entry point or script procedure, never at a class file; create class instances with `CreateUdObject` and call their methods.<!-- /rule -->
     * **Underscore-prefixed members:** <!-- rule: underscore_private_convention -->Underscore-prefixed members (`_name`) are excluded from reflection — this is the SSL private convention.<!-- /rule --> For example, `_myHelper` is effectively private.
@@ -248,7 +248,7 @@ Each item states the rules for one topic, with the facts that explain them.
 
 ### Inline Code & Regions (Functional Constructs)
 
-* **Inline Code Blocks (Legacy):** `:BEGININLINECODE Name;` / `:BEGININLINECODE "Name";` ... `:ENDINLINECODE;` defines a named block whose body is captured as raw text, re-parsed as a complete SSL compilation unit for validation, and stored for later retrieval via `GetInlineCode(sValue, aVariables)`. The block is stored when execution reaches it, like any other statement: a block with the same name that runs after `DeleteInlineCode` stores the name again. Before the block is reached, `GetInlineCode` returns `""` if no inline block is stored yet, and raises `GetInlineCode: <name> not in scope.` if a different block is already stored; after it is reached, it returns the block text. The block body does not run where the block stands; it runs only when the retrieved text is executed.
+* **Inline Code Blocks (Legacy):** `:BEGININLINECODE Name;` / `:BEGININLINECODE "Name";` / `:BEGININLINECODE 'Name';` ... `:ENDINLINECODE;` defines a named block (empty quotes `""`/`''` and bracket strings `[...]` are rejected) whose body is captured verbatim as raw text up to the first `:ENDINLINECODE;` (with its semicolon — an `:ENDINLINECODE` without `;` stays body text), re-parsed as its own standalone SSL compilation unit isolated from the host script's procedures, declarations, and labels, and stored for later retrieval via `GetInlineCode(sValue, aVariables)`. Formatters preserve `:BEGININLINECODE` bodies byte-for-byte, including any whitespace before `:ENDINLINECODE;`. The block is stored when execution reaches it, like any other statement: a block with the same name that runs after `DeleteInlineCode` stores the name again. Before the block is reached, `GetInlineCode` returns `""` if no inline block is stored yet, and raises `GetInlineCode: <name> not in scope.` if a different block is already stored; after it is reached, it returns the block text. The block body does not run where the block stands; it runs only when the retrieved text is executed.
   ```ssl
   :BEGININLINECODE "MyInlineCode";
   :DECLARE a;
@@ -262,7 +262,7 @@ Each item states the rules for one topic, with the facts that explain them.
   :RETURN ret;
   ```
 * **Preferred Alternative:** `:PROCEDURE` + `DoProc`/`ExecFunction` (or `Me:` / `Base:` inside classes) provides normal callable SSL units when that structure fits the task.
-* **Named Regions (Legacy Functional Text Blocks):** `:REGION <name>;` ... `:ENDREGION;` defines a named block whose body is stored as raw text. Unlike `:BEGININLINECODE`, the body is not validated as SSL code. The content is stored and retrieved later via `GetRegion(sValue, vSrc, vDst)`. Region markers inside a comment (`/*:REGION Hidden;`) define nothing, so `GetRegion("Hidden")` raises `not in scope`. `GetRegion` also finds regions defined in a script pulled in with `:INCLUDE`.
+* **Named Regions (Legacy Functional Text Blocks):** `:REGION <name>;` ... `:ENDREGION;` defines a named block whose body is stored verbatim as raw text (including whitespace before `:ENDREGION;`). The name after `:REGION` must be a bare identifier (no quotes, dots, hyphens, or spaces); `GetRegion()` takes the same name as a string. Unlike `:BEGININLINECODE`, the body is not validated as SSL code. The content is stored and retrieved later via `GetRegion(sValue, vSrc, vDst)`. Region markers inside a comment (`/*:REGION Hidden;`) define nothing, so `GetRegion("Hidden")` raises `not in scope`. `GetRegion` also finds regions defined in a script pulled in with `:INCLUDE`.
 * **Code Organization:** For organizing and grouping procedures in the IDE, use `/* region` / `/* endregion` comment conventions instead (see the **Code Organization** section above).
 
 ### Comments
@@ -281,6 +281,7 @@ Each item states the rules for one topic, with the facts that explain them.
   /* Set x := 0; then increment;
   ```
   SSL reads this as the complete comment `/* Set x := 0;` followed by `then increment;`, which it then tries to run as a statement (and rejects). <!-- rule: no_semicolon_in_comment_text -->Never include a semicolon inside comment text; the first semicolon ends the comment and the remaining text becomes executable code.<!-- /rule --> Restructure the comment to work around this limitation.
+* **Warning — missing comment terminator:** Because comments run until the first `;`, omitting the `;` on a comment above code silently absorbs the next statement into the comment so it never runs. <!-- rule: comment_runs_into_code -->End every `/*` comment with its own `;`; a comment without one runs through the next line to that statement's `;` and silently prevents the statement from running.<!-- /rule -->
 * **Access modifiers are not comments:** `/*@private;` and `/*@protected;` use comment syntax but are access modifiers (see Objects & User-Defined Types above), so tools and refactors keep them as they are. <!-- rule: visibility_annotation_exact_form -->Write an access modifier exactly as `/*@private;` or `/*@protected;`: lowercase, with no space between `/*` and `@`.<!-- /rule --> <!-- rule: visibility_annotation_form -->Put an access modifier on its own line immediately before `:PROCEDURE`, with no blank line between them.<!-- /rule -->
 
 ---
@@ -651,6 +652,13 @@ script runs:
 :DEFAULT nMaxRows, 100;
 ```
 
+Only the **first** uppercase `:PARAMETERS` statement in an SSL data source is
+rewritten by the preprocessor: place the data source's `:PARAMETERS` above any
+helper `:PROCEDURE` blocks, and do not embed comments containing `;` or `,`
+inside its default expressions. Helper `:PROCEDURE` blocks defined after it
+(and any subsequent `:PARAMETERS`) are plain SSL — they use standard
+`:PARAMETERS` plus `:DEFAULT`, and inline `:=` defaults there do not compile.
+
 ### SQL Data Source Directives
 
 SQL data source files support additional directives that are also preprocessed (not part of the SSL grammar):
@@ -677,6 +685,8 @@ The SQL body uses SQL comment syntax — `--` to end of line and `/* ... */` ter
 | `:TABLENAME := name;` | Specifies the table name for the resulting dataset |
 | `:NULLASBLANK := true;` | Controls null-to-blank conversion |
 | `:INVARIANTDATECOLUMNS := col1, col2;` | Columns treated as invariant dates |
+
+<!-- rule: datasource_repeated_parameters -->Declare all SQL data-source parameters in a single `:PARAMETERS` statement; a second `:PARAMETERS` statement declares nothing and is sent to the database as SQL.<!-- /rule --> <!-- rule: builder_directive_left_in_sql -->Write each SQL data-source builder directive (`:DSN`, `:TABLENAME`, `:NULLASBLANK`) once with `:=` and a single-word value (for example `:NULLASBLANK := true;`, not `.T.`) ending in `;`; malformed or duplicate directives are left in the SQL and fail execution.<!-- /rule -->
 
 The SQL data source preprocessor rewrites the entire file into an SSL script that calls `GetSSLDataset()` with the appropriate arguments.
 
@@ -708,6 +718,7 @@ Use `GetDSParameters(sDsName)` to get a data source's parameter names in declara
 - Data source files use inline `:PARAMETERS` defaults with `:=` instead of separate `:DEFAULT` statements.
 - Give every data-source parameter an inline `:=` default; a parameter without one makes the data source fail when it runs.
 - A data source that takes no parameters leaves the `:PARAMETERS` line out; an empty `:PARAMETERS;` is an error.
+- Declare all SQL data-source parameters in a single `:PARAMETERS` statement; a second `:PARAMETERS` statement declares nothing and is sent to the database as SQL.
 - Do not apply normal script `:PARAMETERS`/`:DEFAULT` layout to data-source files.
 - Reference SQL data-source parameters in the SQL body as `@name` placeholders, not `?name?` markers.
 - Declare every `@name` placeholder of a SQL data-source body in `:PARAMETERS`; an undeclared one is not substituted and fails when the query executes.
@@ -716,6 +727,7 @@ Use `GetDSParameters(sDsName)` to get a data source's parameter names in declara
 - In a SQL data source, put the SQL body after the `:PARAMETERS` line; SQL text placed before it is discarded.
 - Lay out the query body of a SQL data source in the canonical compact SQL style, the same as SQL embedded in SSL strings.
 - SQL data-source builder directives (`:DSN`, `:TABLENAME`, `:NULLASBLANK`, `:INVARIANTDATECOLUMNS`) are preprocessed before compilation and are not normal SSL keywords; do not flag them as unknown keywords.
+- Write each SQL data-source builder directive (`:DSN`, `:TABLENAME`, `:NULLASBLANK`) once with `:=` and a single-word value (for example `:NULLASBLANK := true;`, not `.T.`) ending in `;`; malformed or duplicate directives are left in the SQL and fail execution.
 - Do not treat builder directives as reusable SSL keywords outside data-source contexts.
 - In an SSL data source, comments are SSL comments: they end at the first `;`, and `*/` does not close them.
 - In an SSL data source, use parameters as ordinary variables by their bare names; `@name` placeholders are not part of this file type.
@@ -942,7 +954,7 @@ Each row breaks one of these rules, in order:
 3.  **Case Sensitivity Inversion:** Unlike many languages where keywords are lower (`if`) and vars are sensitive, SSL is the opposite: Keywords are strict (`:IF`), identifiers are loose (`sVar` == `SVAR`).
 4.  **Semicolons:** <!-- rule: statement_semicolon -->Almost every SSL statement, including comments, must end with a semicolon.<!-- /rule -->
 5.  **1-Based Arrays:** <!-- rule: arrays_one_based -->SSL arrays are 1-based; loop over arrays from 1 through `ALen(aArray)`.<!-- /rule --> The first element is `aArray[1]`.
-6.  **Logical Operators Must Have Periods:** <!-- rule: bare_logical_operator -->Write the logical operators with their periods: `.AND.`, `.OR.` and `.NOT.`, never bare `AND`, `OR` or `NOT`.<!-- /rule -->
+6.  **Logical Operators Must Have Periods and Preceding Spaces:** <!-- rule: bare_logical_operator -->Write the logical operators with their periods: `.AND.`, `.OR.` and `.NOT.`, never bare `AND`, `OR` or `NOT`.<!-- /rule --> <!-- rule: glued_logical_operator -->Put a space before `.AND.`, `.OR.` and `.NOT.` after a name or whole number, and after a colon keyword before a dot: `nA.AND.nB`, `nA>0.AND.nB>0` and `:IF.NOT.b` do not parse as operators.<!-- /rule -->
 7.  **:EXITCASE controls multi-match behavior:** `:BEGINCASE` is not a value-matching switch. Each `:CASE` evaluates its own boolean expression. Without `:EXITCASE;`, later `:CASE` expressions are still evaluated and additional matching bodies may execute. `:OTHERWISE` is still skipped once any earlier `:CASE` body has run, even if that earlier case omitted `:EXITCASE;`. <!-- rule: prefer_exitcase -->End each `:CASE` / `:OTHERWISE` block with `:EXITCASE;` unless multi-match behavior is intentional.<!-- /rule -->
 8.  **Error Handling:** <!-- rule: prefer_try_over_error_resume -->Prefer `:TRY`/`:CATCH`/`:FINALLY` over legacy `:ERROR`/`:RESUME`.<!-- /rule -->
 9.  **Object Property Access:** <!-- rule: dot_property_access -->Use colon-chained member access (`oObj:Property`, `oObj:Method():Value`), not dot-chained access (`oObj.Property`).<!-- /rule -->

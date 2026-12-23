@@ -67,4 +67,8 @@ other scripts.
 
 starlims-lsp reports a modifier followed by a keyword other than
 `:PROCEDURE`; it does not report a blank line between the modifier and
-`:PROCEDURE`, so a reviewer checks that case.
+`:PROCEDURE`, so a reviewer checks that case. From v0.36.0, an
+`@ssl-disable-next-line` comment placed directly above `/*@private;` or
+`/*@protected;` reaches the `:PROCEDURE` line, so suppressing a finding on the
+`:PROCEDURE` line does not require inserting a comment between the modifier and
+`:PROCEDURE` (which would break the modifier).

@@ -12,11 +12,13 @@
     ":DEFAULT must immediately follow :PARAMETERS.",
     "Use DoProc(\"ProcName\", {args}) for same-file script procedures.",
     "When you name a same-file procedure with a string literal, write its arguments as an array literal in the DoProc call, as in DoProc(\"Run\", {sId, nCount}); DoProc(\"Run\", aArgs), with the array in a variable, does not compile.",
+    "Verify every DoProc, ExecFunction and method call target exists in the target script or class; calling a procedure or method that does not exist fails at compile time or run time.",
     "Use ExecFunction(\"Category.Script\", {args}) or ExecFunction(\"Category.Script.Proc\", {args}) for external script entry points.",
     "Return the plain value when callers only use the value; use a success/failure envelope only when a caller branches on the outcome, and add no result field that no caller reads.",
     "Inline a local procedure that has one caller and hides less than its call costs to read; extract a procedure when it names a real step of the work or has a second caller."
   ],
   "avoid": [
+    "Do not define two :PROCEDURE blocks with the same name (case-insensitive) in one file or across scripts joined by :INCLUDE; duplicate procedure names stop the file from compiling.",
     "Do not call custom script procedures directly as MyProc().",
     "Do not put :DEFAULT on a :DECLARE line.",
     "Do not call DoProc with a bare procedure name inside class methods; it is a compile-time error. Use Me:Method() or Base:Method()."

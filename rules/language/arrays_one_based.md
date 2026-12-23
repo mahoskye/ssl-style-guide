@@ -29,13 +29,17 @@ verification:
     to SSL arrays.", the types pack's "Do not confuse SSL arrays with .NET
     zero-based collections.", the first half of the foundation's array
     bullet, the agent guide's quick start rule 6 and gotcha 5, and the
-    schema's indexing values.
+    schema's indexing values. From starlims-lsp v0.36.0, zero_based_array_index
+    also flags 0.0, 00, -0 and (0), inline array/string indexing, and a
+    code-block parameter shadowing an outer .NET-derived variable.
 ---
 
 ## Rationale
 
-The first element is `aItems[1]`, and index 0 is invalid. A loop from 0, or one
-that stops at `ALen() - 1`, misses or overruns an element.
+The first element is `aItems[1]`, and index 0 is invalid (including equivalent
+zero forms such as `0.0`, `00`, `-0`, and `(0)`, and inline array or string
+literals such as `{"a"}[0]` or `"abc"[0]`). A loop from 0, or one that stops at
+`ALen() - 1`, misses or overruns an element.
 
 ## Exceptions
 

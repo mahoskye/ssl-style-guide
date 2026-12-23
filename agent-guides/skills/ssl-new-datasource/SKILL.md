@@ -33,6 +33,9 @@ you are unsure about any rule below.
      without one makes the data source fail when it runs.
    - A data source that takes no parameters leaves the `:PARAMETERS` line out;
      an empty `:PARAMETERS;` is an error.
+   - Declare all SQL data-source parameters in a single `:PARAMETERS` statement;
+     a second `:PARAMETERS` statement declares nothing and is sent to the
+     database as SQL.
    - Do not apply normal script `:PARAMETERS`/`:DEFAULT` layout to data-source
      files.
    - Reference SQL data-source parameters in the SQL body as `@name`
@@ -52,6 +55,10 @@ you are unsure about any rule below.
    - SQL data-source builder directives (`:DSN`, `:TABLENAME`, `:NULLASBLANK`,
      `:INVARIANTDATECOLUMNS`) are preprocessed before compilation and are not
      normal SSL keywords; do not flag them as unknown keywords.
+   - Write each SQL data-source builder directive (`:DSN`, `:TABLENAME`,
+     `:NULLASBLANK`) once with `:=` and a single-word value (for example
+     `:NULLASBLANK := true;`, not `.T.`) ending in `;`; malformed or duplicate
+     directives are left in the SQL and fail execution.
    - In an SSL data source, comments are SSL comments: they end at the first
      `;`, and `*/` does not close them.
    - In an SSL data source, use parameters as ordinary variables by their bare
@@ -164,6 +171,12 @@ reusable elsewhere):
 | `:TABLENAME := name;` | Table name for the resulting dataset |
 | `:NULLASBLANK := true;` | Null-to-blank conversion |
 | `:INVARIANTDATECOLUMNS := col1, col2;` | Columns treated as invariant dates |
+
+Write `:DSN`, `:TABLENAME`, and `:NULLASBLANK` once with `:=` and a single-word
+value ending in `;` (use `true`/`false`, never `.T.`/`.F.`), and declare all
+parameters in a single `:PARAMETERS` statement. Malformed or duplicate
+directives, or a second `:PARAMETERS` line, are left in the SQL and fail at run
+time.
 
 > **How a banner comment ends depends on the document's mode, and the
 > two modes want opposite things.** Get this wrong in either direction

@@ -12,6 +12,7 @@
     "Use == for exact string equality; = is prefix-style for strings.",
     "Use spaces around assignment, arithmetic, comparison, and logical operators.",
     "Prefer no spaces around : in member access even though SSL accepts spaced forms.",
+    "Put a space before .AND., .OR. and .NOT. after a name or whole number, and after a colon keyword before a dot: nA.AND.nB, nA>0.AND.nB>0 and :IF.NOT.b do not parse as operators.",
     "Write a negated comparison as .NOT. (a = b): .NOT. binds before the comparison operators, so .NOT. a = b negates a alone.",
     "Parenthesize an expression that mixes .AND. and .OR.: .AND. binds tighter, so bA .OR. bB .AND. bC means bA .OR. (bB .AND. bC)."
   ],

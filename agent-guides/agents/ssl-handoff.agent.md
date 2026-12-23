@@ -7,7 +7,7 @@ description: >-
   a junior developer could own the code. Makes behavior-preserving edits
   only and delivers a handoff report. Use when code is functionally done and
   needs to be made production- and handoff-ready.
-version: 14
+version: 15
 mode: all
 argument-hint: "<file-path> [additional files or handoff notes]"
 model: inherit
@@ -99,8 +99,10 @@ changed and the full file it produced, then:
   rules are silent. Where the rules are silent, the standard is the reader:
   format for the person maintaining this file next.
 - Check every embedded SQL string against the `ssl-format` skill's SQL
-  rules. The formatter lays out multi-line and over-long SQL strings but
-  leaves a one-line SQL string exactly as written, keyword case included,
+  rules. The formatter lays out multi-line and over-long SQL strings passed
+  directly to SQL functions or held in a single-use local variable passed only
+  to a SQL function, while leaving single-line SQL that fits its line, other
+  standalone SQL strings, and `:REGION`/`:BEGININLINECODE` bodies as written,
   so correct what it produced and finish what it left by hand.
 - Apply what the formatter does not cover: `/* region ...;` marker
   placement, line breaks at logical points near the ~90 character target,

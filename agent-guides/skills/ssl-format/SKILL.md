@@ -9,7 +9,7 @@ Format the SSL file at `$ARGUMENTS` (first token is the file path, optional seco
 
 ## Instructions
 
-1. **If MCP `ssl_format` is available, use it first.** Run `ssl_format` on the file for the SSL-code pass; it handles indentation, spacing, and keyword casing. Then review its diff — the formatter is not fully tuned and can make questionable decisions; correct any output that violates the rules below or clearly hurts readability. If the MCP is unavailable, run the same formatter from the command line (`starlims-lsp --format <file>`, binary in `ssl-mcp-server/bin/lsp/`); apply the full manual SSL rules below only when neither can run. The formatter also lays out embedded SQL: it re-indents a multi-line SQL string and breaks an over-long one into canonical-compact clauses, uppercasing SQL keywords. It leaves a SQL string that fits on one line exactly as written, keyword case included. So the `sql` scope is never skipped: check every SQL string against the SQL rules below, correct what the formatter produced, and finish by hand what it left.
+1. **If MCP `ssl_format` is available, use it first.** Run `ssl_format` on the file for the SSL-code pass; it handles indentation, spacing, and keyword casing (while preserving `:REGION` and `:BEGININLINECODE` bodies verbatim, including whitespace before their closers). Then review its diff — the formatter is not fully tuned and can make questionable decisions; correct any output that violates the rules below or clearly hurts readability. If the MCP is unavailable, run the same formatter from the command line (`starlims-lsp --format <file>`, binary in `ssl-mcp-server/bin/lsp/`); apply the full manual SSL rules below only when neither can run. The formatter also lays out embedded SQL passed directly to SQL functions or held in a single-use local variable passed only to a SQL function: it re-indents a multi-line SQL string and breaks an over-long one into canonical-compact clauses, uppercasing SQL keywords while preserving identifier casing. It leaves single-line SQL that fits on one line, and other standalone string literals not passed to a SQL function directly or via a single-use local variable (pass `--detect-sql-strings` to CLI `--format` to opt in), exactly as written. So the `sql` scope is never skipped: check every SQL string against the SQL rules below, correct what the formatter produced, and finish by hand what it left.
 
 2. **Parse arguments:** Extract `<file-path>` as `$0` and optional `[scope]` as `$1` (default: `all`).
    - If no file path is given, ask the user before continuing.
@@ -39,9 +39,9 @@ The manual SSL rules below (source: `agent-guides/ssl_refactoring_guide.md` Part
 ### Indentation
 <!-- rules: id=indent_tabs_preferred,indent_block_bodies,class_members_top_level,dedent_closing_keywords,same_level_block_keywords,exitcase_statement_level -->
 - Prefer tabs for indentation; if the file already uses spaces, preserve 4-space indentation.
-- Indent the body of a block one level: `:IF`, `:WHILE`, `:FOR`, `:BEGINCASE`, `:TRY`, `:PROCEDURE`, `:REGION` and `:BEGININLINECODE` open an indented body, and each nested block adds one more level.
+- Indent the body of a block one level: `:IF`, `:WHILE`, `:FOR`, `:BEGINCASE`, `:TRY` and `:PROCEDURE` open an indented body, and each nested block adds one more level.
 - Do not indent the class body because of `:CLASS`; class members stay at the file's top indentation level.
-- Dedent a closing keyword to the level of the keyword that opened its block: `:ENDIF`, `:ENDWHILE`, `:NEXT`, `:ENDCASE`, `:ENDTRY`, `:ENDPROC`, `:ENDREGION` and `:ENDINLINECODE`.
+- Dedent a closing keyword to the level of the keyword that opened its block: `:ENDIF`, `:ENDWHILE`, `:NEXT`, `:ENDCASE`, `:ENDTRY` and `:ENDPROC`.
 - Put `:ELSE`, `:CASE`, `:OTHERWISE`, `:CATCH` and `:FINALLY` at the level of the keyword that opened their block, then indent the body that follows them one level.
 - Indent `:EXITCASE` at the level of the other statements in its branch; it does not change the indentation.
 <!-- /rules -->

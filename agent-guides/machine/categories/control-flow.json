@@ -14,7 +14,8 @@
     "End each :CASE / :OTHERWISE block with :EXITCASE; unless multi-match behavior is intentional.",
     "Use one statement per line.",
     "Almost every SSL statement, including comments, must end with a semicolon.",
-    "Never include a semicolon inside comment text; the first semicolon ends the comment and the remaining text becomes executable code."
+    "Never include a semicolon inside comment text; the first semicolon ends the comment and the remaining text becomes executable code.",
+    "End every /* comment with its own ;; a comment without one runs through the next line to that statement's ; and silently prevents the statement from running."
   ],
   "avoid": [
     "Do not use the condition of an IIf to guard a read in its value arguments: both are evaluated, so IIf(Empty(aRows), 0, aRows[1, 1]) raises when aRows is empty. Test with :IF and read inside it."

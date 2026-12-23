@@ -16,23 +16,29 @@ Refactor the SSL file at `$ARGUMENTS` (first token is the file path, optional re
 2. **Identify the file type** before refactoring. If the file is a data source (SSL or SQL),
    it uses different parameter syntax and structure — see `ssl_agent_instructions.md` §4A
    and `ssl_refactoring_guide.md` §2.4. For data sources:
-   <!-- rules: id=no_default_statements_in_datasource,no_flag_builder_directives,datasource_not_script_layout -->
+   <!-- rules: id=no_default_statements_in_datasource,datasource_repeated_parameters,no_flag_builder_directives,builder_directive_left_in_sql,datasource_not_script_layout -->
    - Data source files use inline `:PARAMETERS` defaults with `:=` instead of separate `:DEFAULT` statements.
+   - Declare all SQL data-source parameters in a single `:PARAMETERS` statement; a second `:PARAMETERS` statement declares nothing and is sent to the database as SQL.
    - SQL data-source builder directives (`:DSN`, `:TABLENAME`, `:NULLASBLANK`, `:INVARIANTDATECOLUMNS`) are preprocessed before compilation and are not normal SSL keywords; do not flag them as unknown keywords.
+   - Write each SQL data-source builder directive (`:DSN`, `:TABLENAME`, `:NULLASBLANK`) once with `:=` and a single-word value (for example `:NULLASBLANK := true;`, not `.T.`) ending in `;`; malformed or duplicate directives are left in the SQL and fail execution.
    - Do not apply normal script `:PARAMETERS`/`:DEFAULT` layout to data-source files.
    <!-- /rules -->
 
 3. **Use these core SSL rules throughout the refactor** (for server scripts and class files):
-   <!-- rules: id=keyword_uppercase,statement_semicolon,no_semicolon_in_comment_text,parameters_first,default_after_parameters,declare_locals_at_start,one_statement_per_line,indent_tabs_preferred,me_base_for_method_calls,doproc_in_class,doproc_for_same_file_procedures,execfunction_for_external_scripts,try_requires_handler,single_catch_per_try,try_and_finally_bodies_not_empty,no_control_exit_in_finally,prefer_exitcase,begincase_requires_case,equals_vs_strict_equals,sql_keyword_case,sql_identifier_case -->
+   <!-- rules: id=keyword_uppercase,statement_semicolon,no_semicolon_in_comment_text,comment_runs_into_code,glued_logical_operator,parameters_first,default_after_parameters,declare_locals_at_start,one_statement_per_line,indent_tabs_preferred,duplicate_procedure,me_base_for_method_calls,unknown_method,doproc_in_class,doproc_for_same_file_procedures,execfunction_for_external_scripts,try_requires_handler,single_catch_per_try,try_and_finally_bodies_not_empty,no_control_exit_in_finally,prefer_exitcase,begincase_requires_case,equals_vs_strict_equals,sql_keyword_case,sql_identifier_case -->
    - Colon-prefixed SSL keywords are uppercase and case-sensitive, for example `:IF` and `:BEGINCASE`.
    - Almost every SSL statement, including comments, must end with a semicolon.
    - Never include a semicolon inside comment text; the first semicolon ends the comment and the remaining text becomes executable code.
+   - End every `/*` comment with its own `;`; a comment without one runs through the next line to that statement's `;` and silently prevents the statement from running.
+   - Put a space before `.AND.`, `.OR.` and `.NOT.` after a name or whole number, and after a colon keyword before a dot: `nA.AND.nB`, `nA>0.AND.nB>0` and `:IF.NOT.b` do not parse as operators.
    - `:PARAMETERS` must appear before any other statements in a script or procedure body.
    - `:DEFAULT` must immediately follow `:PARAMETERS`.
    - Declare locals at the start of the script or procedure; this is a style preference, because `:DECLARE` is valid anywhere a statement is.
    - Use one statement per line.
    - Prefer tabs for indentation; if the file already uses spaces, preserve 4-space indentation.
+   - Do not define two `:PROCEDURE` blocks with the same name (case-insensitive) in one file or across scripts joined by `:INCLUDE`; duplicate procedure names stop the file from compiling.
    - Call sibling or inherited methods with `Me:Method()` and `Base:Method()`.
+   - Every `Me:Method()` call in a `:CLASS` must name a declared method (or a built-in object method); calling a nonexistent method on `Me` stops the class from compiling.
    - Do not call `DoProc` with a bare procedure name inside class methods; it is a compile-time error. Use `Me:Method()` or `Base:Method()`.
    - Use `DoProc("ProcName", {args})` for same-file script procedures.
    - Use `ExecFunction("Category.Script", {args})` or `ExecFunction("Category.Script.Proc", {args})` for external script entry points.
@@ -118,8 +124,9 @@ normal lookup (local, then caller scopes, then publics), so a read can raise
 variable.
 
 **Comments** — fix any comment or statement that breaks:
-<!-- rules: id=no_semicolon_in_comment_text,statement_semicolon -->
+<!-- rules: id=no_semicolon_in_comment_text,comment_runs_into_code,statement_semicolon -->
 - Never include a semicolon inside comment text; the first semicolon ends the comment and the remaining text becomes executable code.
+- End every `/*` comment with its own `;`; a comment without one runs through the next line to that statement's `;` and silently prevents the statement from running.
 - Almost every SSL statement, including comments, must end with a semicolon.
 <!-- /rules -->
 

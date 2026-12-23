@@ -31,21 +31,30 @@ verification:
     Data source files are rewritten before they run: each inline := default
     becomes a :PARAMETERS plus :DEFAULT pair, so the runtime never sees the
     := form. Kept from the schema lint and the data-sources pack (#48, #82).
+    From starlims-lsp v0.36.0, only the data source's first uppercase
+    :PARAMETERS statement is rewritten by the builder; helper :PROCEDUREs
+    defined after it (and any later :PARAMETERS) are plain SSL where :DEFAULT
+    is valid and inline := is reported as inline_default_outside_datasource.
 issues: ["#48", "#82"]
 ---
 
 ## Rationale
 
 Data source files are preprocessed before they run. The builder rewrites the
-inline form `:PARAMETERS p1 := val1, p2 := val2;` into
+data source's first uppercase `:PARAMETERS p1 := val1, p2 := val2;` into
 `:PARAMETERS p1, p2; :DEFAULT p1, val1; :DEFAULT p2, val2;` itself, so a
-hand-written `:DEFAULT` does not belong in a data source. The `:=` form is the
-required syntax there, so a reviewer must not flag it as incorrect.
+hand-written `:DEFAULT` does not belong in the data source's parameter scope.
+The `:=` form is the required syntax there, so a reviewer must not flag it as
+incorrect.
 
 ## Exceptions
 
 Ordinary server scripts and class files still use `:PARAMETERS` followed by
-`:DEFAULT`. This rule applies to data source files only.
+`:DEFAULT`. Inside an SSL data source, the builder rewrites only the first
+uppercase `:PARAMETERS` statement: helper `:PROCEDURE` blocks defined after the
+data source's `:PARAMETERS` (and any later `:PARAMETERS`) are plain SSL, where
+`:DEFAULT` is the required way to default parameters and inline `:=` does not
+compile.
 
 ## Examples
 
@@ -55,6 +64,19 @@ Ordinary server scripts and class files still use `:PARAMETERS` followed by
 :PARAMETERS sStatus := "A", nMaxRows := 100;
 
 :RETURN SQLExecute("SELECT sample_id FROM sample WHERE status = ?sStatus?");
+```
+
+```ssl kind=ds
+:PARAMETERS sStatus := "A";
+
+:RETURN DoProc("FormatStatus", {sStatus});
+
+:PROCEDURE FormatStatus;
+	:PARAMETERS sValue;
+	:DEFAULT sValue, "A";
+
+	:RETURN Upper(sValue);
+:ENDPROC;
 ```
 
 ### Bad

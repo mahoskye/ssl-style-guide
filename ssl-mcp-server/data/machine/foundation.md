@@ -1,8 +1,8 @@
 # SSL Machine Foundation
 
 Generated compact baseline for SSL agents (source:
-ssl-style-guide.schema.yaml v1.11.0, last_updated
-2026-12-16, via tools/generate-machine-docs.mjs). Use this
+ssl-style-guide.schema.yaml v1.12.0, last_updated
+2026-12-22, via tools/generate-machine-docs.mjs). Use this
 first, then retrieve a category pack or element record for task-specific
 detail.
 
@@ -80,9 +80,9 @@ these is an error — never invent them:
 
 - Positional parameter access (`$1`, `$2`, ...): parameters are accessed
   only by the names declared in `:PARAMETERS`.
-- `:DECLARE` initializers (`:DECLARE x := 1;`): `:DECLARE` takes bare
-  identifiers only — assign in a separate statement. Class constants are
-  assigned in the Constructor.
+- `:DECLARE` or `:PUBLIC` initializers (`:DECLARE x := 1;`,
+  `:PUBLIC g := 1;`): both take bare identifiers only — assign in a
+  separate statement. Class constants are assigned in the Constructor.
 - `*/` comment closers: an SSL comment opens with `/*` and ends at the
   first `;`. End every comment with `;` alone — the form `; */` leaves an
   inert `*/` outside the comment and draws a diagnostic.

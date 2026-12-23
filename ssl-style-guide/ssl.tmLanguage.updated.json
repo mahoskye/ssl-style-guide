@@ -120,7 +120,7 @@
     },
     "string-bracket": {
       "name": "string.quoted.other.bracket.ssl",
-      "match": "(?<![:\\w\\)\\}\\]])\\[(?:[^\\[\\]]|\\[[^\\]]*\\])*\\]"
+      "match": "(?<![:\\w\\)\\}\\]\"'])\\[(?:[^\\[\\]]|\\[[^\\]]*\\])*\\]"
     },
     "builtInFunctions": {
       "patterns": [
@@ -144,7 +144,7 @@
     },
     "number": {
       "name": "constant.numeric.ssl",
-      "match": "\\b\\d+(?:\\.\\d+[eE][+-]?\\d+|\\.\\d+)?\\b"
+      "match": "(?<![\\w.])(?:\\d+(?:\\.\\d+[eE][+-]?\\d+|\\.\\d+)?\\b|\\.\\d+(?![.\\w]))"
     },
     "keywords-colon": {
       "name": "keyword.control.ssl",
@@ -380,11 +380,15 @@
       "patterns": [
         {
           "name": "string.quoted.double.identifier.ssl",
-          "match": "\"[A-Za-z_][A-Za-z0-9_]*\""
+          "match": "\"[^\"]+\""
+        },
+        {
+          "name": "string.quoted.single.identifier.ssl",
+          "match": "'[^']+'"
         },
         {
           "name": "variable.other.ssl",
-          "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+          "match": "(?<![\"'\\[\\w])[A-Za-z_][A-Za-z0-9_]*(?![\"'\\]\\w])"
         }
       ]
     },

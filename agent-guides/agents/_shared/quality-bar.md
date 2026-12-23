@@ -19,14 +19,19 @@ So the rule depends on what you touched:
   file — a handoff pass, or the user asking for it — run the formatter
   over the whole file and say so plainly, so the diff is expected.
 
-The formatter also lays out embedded SQL. It re-indents a multi-line SQL
-string and breaks an over-long one into clauses, uppercasing SQL
-keywords as it goes. A SQL string that fits on one line is left exactly
-as written, keyword case included. So check every SQL string against
-canonical-compact style per `agent-guides/skills/ssl-format/SKILL.md`:
-correct what the formatter produced and finish by hand what it left.
-Treat all of its output as a draft: read what it changed and correct
-decisions that hurt readability or contradict the schema.
+The formatter also lays out embedded SQL passed directly to SQL functions
+or held in a single-use local variable passed only to a SQL function. It
+re-indents a multi-line SQL string and breaks an over-long one into
+clauses, uppercasing SQL keywords while preserving identifier casing. A
+single-line SQL string that fits on its line, and other standalone string
+literals not passed to a SQL function (directly or via a single-use local
+variable), are left as written (the CLI adds `--detect-sql-strings` to opt in). `:REGION` and
+`:BEGININLINECODE` bodies are preserved byte-for-byte. So check every SQL
+string against canonical-compact style per
+`agent-guides/skills/ssl-format/SKILL.md`: correct what the formatter
+produced and finish by hand what it left. Treat all of its output as a
+draft: read what it changed and correct decisions that hurt readability or
+contradict the schema.
 
 `ssl_format` is expected to be idempotent. If it reports a result as
 unstable, that is a formatter bug: accept the output, review it by eye,
@@ -47,12 +52,15 @@ will misread (`=` versus `==` string semantics, `:BEGINCASE`
 fallthrough, `Me:` field qualification, transaction ownership). Code
 that reads clearly gets no comment. Comment syntax:
 
-<!-- rules: id=no_c_style_comment_closer,no_semicolon_in_comment_text wrap=72 -->
+<!-- rules: id=no_c_style_comment_closer,no_semicolon_in_comment_text,comment_runs_into_code wrap=72 -->
 - `*/` comment closers: an SSL comment opens with `/*` and ends at the
   first `;`. End every comment with `;` alone — the form `; */` leaves
   an inert `*/` outside the comment and draws a diagnostic.
 - Never include a semicolon inside comment text; the first semicolon
   ends the comment and the remaining text becomes executable code.
+- End every `/*` comment with its own `;`; a comment without one runs
+  through the next line to that statement's `;` and silently prevents
+  the statement from running.
 <!-- /rules -->
 
 **3. Diagnostically clean — against a baseline.**

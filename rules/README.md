@@ -114,7 +114,7 @@ rules as data. The MCP server serves it through `ssl_style_rule` (by id),
   "format": 1,
   "generated_by": "tools/generate-rules.mjs",
   "domains": ["language", "server-scripts", "data-sources", "sql", "classes", "naming"],
-  "count": 209,
+  "count": 306,
   "rules": [
     {
       "id": "keyword_uppercase",
@@ -216,7 +216,7 @@ bun tools/generate-rules.mjs --check --lsp-catalog ../starlims-lsp/catalog --str
 ```
 
 CI passes `--strict-severity`: every record agrees with starlims-lsp
-v0.35.0, the pinned version. The style guide decides the severity and the LSP
+v0.36.0, the pinned version. The style guide decides the severity and the LSP
 follows, so a record whose severity changes ahead of the LSP fails the check
 until the pinned LSP release defaults to the same severity.
 

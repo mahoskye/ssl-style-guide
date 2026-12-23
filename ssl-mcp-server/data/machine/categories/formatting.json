@@ -12,6 +12,7 @@
     "Use one statement per line.",
     "Almost every SSL statement, including comments, must end with a semicolon.",
     "Never include a semicolon inside comment text; the first semicolon ends the comment and the remaining text becomes executable code.",
+    "End every /* comment with its own ;; a comment without one runs through the next line to that statement's ; and silently prevents the statement from running.",
     "Use spaces around assignment, arithmetic, comparison, and logical operators.",
     "Use /* region / /* endregion comments for editor grouping instead of :REGION / :ENDREGION.",
     "Prefer tabs for indentation; if the file already uses spaces, preserve 4-space indentation.",

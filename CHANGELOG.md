@@ -12,6 +12,89 @@ Entries before this file existed are reconstructed from the release commits.
 
 ## [Unreleased]
 
+## Schema 1.12.0, MCP 1.19.0 — 2026-12-22
+
+### Added
+- Seven rule records for the new diagnostics introduced in starlims-lsp
+  v0.36.0:
+  - `glued_logical_operator` (error, also in `lints.compile_errors`): put a
+    space before `.AND.`, `.OR.` and `.NOT.` after an identifier or whole
+    number, and after a colon keyword before a dot (`nA.AND.nB`,
+    `nA>0.AND.nB>0`, `:IF.NOT.b`, `:RETURN.T.`).
+  - `comment_runs_into_code` (warning): end every `/*` comment with its own
+    `;` so it does not run into and silently swallow the next statement.
+  - `duplicate_procedure` (error, also in `lints.compile_errors`): do not
+    define two `:PROCEDURE` blocks with the same name (case-insensitive) in
+    one file or across `:INCLUDE`d scripts.
+  - `unknown_method` (error, also in `lints.compile_errors`): `Me:Method()`
+    must target a declared method (or built-in object method); enforced in
+    both editor and `--validate` for self-contained classes.
+  - `unknown_procedure` (warning): verify `DoProc`, `ExecFunction` and method
+    call targets exist; enforced by the LSP in editor workspaces and checked
+    by reviewers under single-file `ssl_diagnose`.
+  - `datasource_repeated_parameters` (error, also in
+    `module_structure.data_source_modules.lint_rules`): declare all SQL
+    data-source parameters in a single `:PARAMETERS` statement.
+  - `builder_directive_left_in_sql` (error, also in
+    `module_structure.data_source_modules.lint_rules`): write `:DSN`,
+    `:TABLENAME` and `:NULLASBLANK` once with `:=` and a single-word value
+    ending in `;` (for example `true`/`false`, not `.T.`/`.F.`).
+
+### Changed
+- The MCP server pins starlims-lsp v0.36.0.
+  - `ssl_diagnose` makes `valid` false for six new error codes
+    (`missing_semicolon`, `datasource_repeated_parameters`, `unknown_method`,
+    `glued_logical_operator`, `duplicate_procedure`,
+    `builder_directive_left_in_sql`) and reports the new warning
+    `comment_runs_into_code` (`unknown_procedure` is workspace-only and does
+    not run under single-file `--validate`). Existing diagnostics also report
+    additional invalid code at error severity: `declare_initializer` on
+    `:PUBLIC` inline initializers, `named_sql_param_unsupported` on
+    `GetSSLDataset` (while treating `?name?` inside single-quoted SQL literals
+    as text), `execfunction_missing_quotes` on `RunDS` and `CreateUdObject`,
+    `nil_method_call` on literal `NIL:Member`, `builtin_excess_arguments` on
+    `IIf` with != 3 arguments, `invariant_date_columns_quoted` on single
+    quotes, and `inline_code_naming` on empty quotes or bracket strings.
+    Validation also handles UTF-8 BOMs, bare-CR line endings, `.NOT.` on
+    signed numbers before comparisons, additional zero-index forms,
+    bracket-delimited `Branch()` targets, SSL data-source helper `:PROCEDURE`
+    scoping, and `:BEGININLINECODE` body isolation.
+  - `ssl_diagnose` and `ssl_format` now accept empty `code: ""` input cleanly
+    instead of rejecting it as a missing parameter.
+  - `ssl_format` defaults `ssl.format.sql.detectSQLStrings` to `false`: it
+    formats SQL strings passed directly to SQL functions and SQL strings held
+    in a single-use local variable passed only to a SQL function, leaving
+    standalone prose/string literals as written (the CLI adds
+    `--detect-sql-strings` to opt in). Under `identifierCase: preserve`,
+    unqualified column, table and alias names spelled like SQL function names
+    (not followed by `(`) or everyday SQL keywords (`Count`, `Year`, `Level`,
+    `Key`, `Date`, `First`, ...) keep their author's casing.
+    `:BEGININLINECODE` bodies (and `:ENDREGION`/`:ENDINLINECODE` indentation),
+    `:LABEL` spacing, numeric exponents and glued logical operators are
+    preserved as written; multi-line comment line breaks normalize to LF; and
+    UTF-8 BOMs and bare-CR line endings are handled cleanly.
+- `statement_semicolon` is now also enforced by `lsp:diag.missing_semicolon`
+  for unterminated final statements and SQL data-source header statements.
+- `indent_block_bodies` and `dedent_closing_keywords` exclude `:REGION` and
+  `:BEGININLINECODE` (and their closers) because both capture raw text
+  verbatim and the formatter preserves their bytes as written.
+- Updated `declare_initializer` (now covers `:PUBLIC` inline initializers),
+  `no_default_statements_in_datasource` and `datasource_default_required`
+  (SSL data-source helper `:PROCEDURE` scoping), `redeclare_is_noop`
+  (repeated `:PARAMETERS` binding), `named_sql_param_unsupported`
+  (`GetSSLDataset` and quoted literal exemption), `sql_identifier_case`,
+  `sql_multiline_strings`, `operator_spacing`, `branch_target_label`,
+  `branch_literal_target`, `parenthesize_negated_comparison`,
+  `arrays_one_based`, `no_flag_builder_directives`, `datasource_sql_semicolon`,
+  `visibility_annotation_form`, the EBNF (including `ArrayAccess` over
+  `IndexableExpression` and leading-dot `.5`), Tree-sitter (unary `+`, `+`
+  exponents, `.5`, single-quoted `:BEGININLINECODE`, multi-pair `:DEFAULT`,
+  inline literal subscripting, `GetSSLDataset` SQL injection), and TextMate
+  (single-quoted `:BEGININLINECODE`, leading-dot `.5`, and quote lookbehind on
+  bracket strings) grammars, the SQL canonical compact reference, the agent
+  guides, skills, `ssl-developer` (v30), and `ssl-handoff` (v15) to align with
+  starlims-lsp v0.36.0.
+
 ## Schema 1.11.0, MCP 1.18.0 — 2026-12-16
 
 ### Added
