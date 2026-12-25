@@ -23,8 +23,11 @@ verification:
   note: >-
     Kept from the foundation's "SSL Does Not Have" list, which states it word
     for word. The schema's keywords.require_colon_prefix says the same.
-    starlims-lsp reports a bare keyword only as a generic unexpected-token
-    error, so the record is reviewer-enforced.
+    starlims-lsp reports the bare block keywords this rule names only as a
+    generic unexpected-token error, so the record is reviewer-enforced. From
+    v0.37.0 it reports a bare `EXITFOR;`, `EXITWHILE;`, `EXITCASE;`, `LOOP;`
+    or `RETURN;`, which the rule text does not name, as bare_keyword_statement
+    (error).
 ---
 
 ## Rationale

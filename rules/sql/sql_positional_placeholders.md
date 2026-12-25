@@ -16,7 +16,7 @@ rule: >-
 categories: [database]
 machine: { list: must_follow, foundation: non_negotiable }
 related_elements: [RunSQL, LSearch, LSelect, LSelect1, LSelectC, GetDataSet]
-enforced_by: [reviewer]
+enforced_by: [lsp:diag.sql_values_misplaced, reviewer]
 schema:
   - path: sql.parameters.positional_supported_by
     form: value
@@ -35,6 +35,11 @@ verification:
     bullet (later slot, ssl_signature, adjacent commas, canonical shape). The
     third-slot functions come from sql.parameters.values_array_position.
     Matches the agent guide §4 and the element reference signatures (#82).
+    From v0.37.0, starlims-lsp reports an array literal in an argument that
+    takes a string or a boolean, or as the field list of `LSelect` and
+    `LSelectC`, as sql_values_misplaced (error). A reviewer checks the rest: an
+    array held in a variable, the second slot of `LSearch` (its default value,
+    which may be of any type), and the marker style.
 issues: ["#82"]
 ---
 

@@ -12,7 +12,7 @@ rule: >-
 categories: [data-sources]
 machine: { list: must_follow }
 related_elements: [PARAMETERS, SQLExecute]
-enforced_by: [lsp:diag.datasource_sql_question_placeholder]
+enforced_by: [lsp:diag.datasource_sql_question_placeholder, lsp:diag.datasource_sql_colon_placeholder]
 schema:
   - path: module_structure.data_source_modules.file_types.sql_data_source.body_parameters.syntax
     form: value
@@ -24,7 +24,10 @@ verification:
     and as an avoid item); merged here. Matches the schema's body_parameters
     entry and the agent guide (#51, #82). starlims-lsp reports a ?name?
     marker in a SQL data source as datasource_sql_question_placeholder (from
-    v0.25.0).
+    v0.25.0), and `:name`, where the header has a parameter of that name, as
+    datasource_sql_colon_placeholder (from v0.38.0; from v0.39.0 also when it
+    is glued to a keyword, as in `LIKE:sName`). The Bad example holds one
+    marker of each kind.
 issues: ["#51", "#82"]
 ---
 
@@ -46,20 +49,22 @@ Placeholders inside quoted SQL literals are not substituted, in either form.
 
 ```ssl kind=ds
 :DSN := DATABASE;
-:PARAMETERS sStatus := "A";
+:PARAMETERS sStatus := "A", sOwner := "";
 
 SELECT sampleid, status
 FROM sample
 WHERE status = @sStatus
+  AND owner = @sOwner
 ```
 
 ### Bad
 
 ```ssl kind=ds
 :DSN := DATABASE;
-:PARAMETERS sStatus := "A";
+:PARAMETERS sStatus := "A", sOwner := "";
 
 SELECT sampleid, status
 FROM sample
 WHERE status = ?sStatus?
+  AND owner = :sOwner
 ```

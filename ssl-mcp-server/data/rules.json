@@ -9423,18 +9423,19 @@
         "good": [
           {
             "lang": "ssl kind=ds",
-            "code": ":DSN := DATABASE;\n:PARAMETERS sStatus := \"A\";\n\nSELECT sampleid, status\nFROM sample\nWHERE status = @sStatus\n"
+            "code": ":DSN := DATABASE;\n:PARAMETERS sStatus := \"A\", sOwner := \"\";\n\nSELECT sampleid, status\nFROM sample\nWHERE status = @sStatus\n  AND owner = @sOwner\n"
           }
         ],
         "bad": [
           {
             "lang": "ssl kind=ds",
-            "code": ":DSN := DATABASE;\n:PARAMETERS sStatus := \"A\";\n\nSELECT sampleid, status\nFROM sample\nWHERE status = ?sStatus?\n"
+            "code": ":DSN := DATABASE;\n:PARAMETERS sStatus := \"A\", sOwner := \"\";\n\nSELECT sampleid, status\nFROM sample\nWHERE status = ?sStatus?\n  AND owner = :sOwner\n"
           }
         ]
       },
       "enforced_by": [
-        "lsp:diag.datasource_sql_question_placeholder"
+        "lsp:diag.datasource_sql_question_placeholder",
+        "lsp:diag.datasource_sql_colon_placeholder"
       ],
       "categories": [
         "data-sources"
@@ -10120,6 +10121,7 @@
         ]
       },
       "enforced_by": [
+        "lsp:diag.sql_values_misplaced",
         "reviewer"
       ],
       "categories": [
@@ -10264,6 +10266,7 @@
         ]
       },
       "enforced_by": [
+        "lsp:diag.sql_values_misplaced",
         "reviewer"
       ],
       "categories": [
