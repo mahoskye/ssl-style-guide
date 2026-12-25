@@ -8,7 +8,7 @@ severity: error
 applies_to: [sql_data_source]
 rule: >-
   Reference SQL data-source parameters in the SQL body as `@name`
-  placeholders, not `?name?` markers.
+  placeholders, not `?name?` or `:name` markers.
 categories: [data-sources]
 machine: { list: must_follow }
 related_elements: [PARAMETERS, SQLExecute]
@@ -37,7 +37,8 @@ The SQL body of a SQL data source references `:PARAMETERS` values as `@name`
 placeholders whose names match the declarations. Write `@name` whatever the
 database platform: the builder adapts placeholders to the backend. The
 `?name?` markers belong to SQL embedded in SSL strings (`SQLExecute`); they are
-not substituted in a SQL data source.
+not substituted in a SQL data source. Neither is `:name`, which some databases
+use for a bound value: the parameter it names gets no value.
 
 ## Exceptions
 
