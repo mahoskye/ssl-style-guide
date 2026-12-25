@@ -39,7 +39,7 @@ you are unsure about any rule below.
    - Do not apply normal script `:PARAMETERS`/`:DEFAULT` layout to data-source
      files.
    - Reference SQL data-source parameters in the SQL body as `@name`
-     placeholders, not `?name?` markers.
+     placeholders, not `?name?` or `:name` markers.
    - Declare every `@name` placeholder of a SQL data-source body in
      `:PARAMETERS`; an undeclared one is not substituted and fails when the
      query executes.
@@ -159,8 +159,9 @@ text and the names array:
 Structure: optional header comment, optional builder directives, optional
 `:PARAMETERS` with inline `:=` defaults, then the SQL query body. The query
 references parameters as `@name`; the `?name?` markers used by `SQLExecute`
-do not work here. The SQL preprocessor rewrites the file into an SSL script
-that calls `GetSSLDataset()`.
+and the `:name` markers of some databases do not work here. The SQL
+preprocessor rewrites the file into an SSL script that calls
+`GetSSLDataset()`.
 
 Builder directives (preprocessed — not SSL keywords, do not treat them as
 reusable elsewhere):

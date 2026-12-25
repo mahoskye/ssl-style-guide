@@ -72,8 +72,8 @@
         "class",
         "ssl_data_source"
       ],
-      "rule": "Bare `If`/`Else`/`EndIf`/`While`/`EndWhile` keywords: SSL keywords are colon-prefixed uppercase only (`:IF`/`:ELSE`/`:ENDIF`/`:WHILE`/`:ENDWHILE`) — a bare form is an identifier, not a keyword.",
-      "rationale": "Authors coming from Visual Basic or xBase write `If`, `Else` and `EndIf`.\nWithout the colon these are ordinary identifiers, so the line does not parse\nas the statement that was meant.",
+      "rule": "Bare `If`/`Else`/`EndIf`/`While`/`EndWhile` and `EXITFOR`/`EXITWHILE`/`EXITCASE`/`LOOP`/`RETURN` keywords: SSL keywords are colon-prefixed uppercase only (`:IF`/`:ELSE`/`:ENDIF`/`:WHILE`/`:ENDWHILE`, `:EXITFOR`/`:EXITWHILE`/`:EXITCASE`/`:LOOP`/`:RETURN`) — a bare form is an identifier, not a keyword.",
+      "rationale": "Authors coming from Visual Basic or xBase write `If`, `Else` and `EndIf`.\nWithout the colon these are ordinary identifiers, so the line does not parse\nas the statement that was meant.\n\nA bare `EXITFOR;`, `EXITWHILE;`, `EXITCASE;`, `LOOP;` or `RETURN;` is harder to\nsee, because it compiles: it reads a variable of that name, and fails when the\nline runs.",
       "exceptions": null,
       "examples": {
         "good": [
@@ -84,12 +84,17 @@
         ],
         "bad": [
           {
+            "lang": "ssl",
+            "code": ":DECLARE i, aItems;\naItems := {1, 2, 3};\n:FOR i := 1 :TO Len(aItems);\n\t:IF aItems[i] == 2;\n\t\tEXITFOR;\n\t:ENDIF;\n:NEXT;\n"
+          },
+          {
             "lang": "text",
             "code": "If nCount > 0;\n\tnCount := 1;\nEndIf;\n"
           }
         ]
       },
       "enforced_by": [
+        "lsp:diag.bare_keyword_statement",
         "reviewer"
       ],
       "categories": [
@@ -100,13 +105,20 @@
         "ELSE",
         "ENDIF",
         "WHILE",
-        "ENDWHILE"
+        "ENDWHILE",
+        "EXITFOR",
+        "EXITWHILE",
+        "EXITCASE",
+        "LOOP",
+        "RETURN"
       ],
       "schema_paths": [
         "keywords.require_colon_prefix"
       ],
       "aliases": [],
-      "issues": [],
+      "issues": [
+        "#152"
+      ],
       "source": "rules/language/keywords_colon_prefixed.md"
     },
     {
@@ -5729,7 +5741,7 @@
         "class"
       ],
       "rule": "Verify every `DoProc`, `ExecFunction` and method call target exists in the target script or class; calling a procedure or method that does not exist fails at compile time or run time.",
-      "rationale": "A single-letter typo in a `DoProc`, `ExecFunction`, or object method target\nturns a call into a compile-time or run-time failure. In an editor workspace,\nthe language server checks same-file `DoProc(\"Name\")` calls, three-part\n`ExecFunction(\"Category.Script.Proc\")` / `DoProc(...)` calls whose target script\nis in the workspace, `oObj:Method()` calls whose variable's class hierarchy is\nin the workspace, and `Me:` / `Base:` calls in classes whose parent chain is in\nthe workspace.",
+      "rationale": "A single-letter typo in a `DoProc`, `ExecFunction`, or object method target\nturns a call into a compile-time or run-time failure. In an editor workspace,\nthe language server checks same-file `DoProc(\"Name\")` calls, three-part\n`ExecFunction(\"Category.Script.Proc\")` / `DoProc(...)` calls whose target script\nis in the workspace, `oObj:Method()` calls whose variable's class hierarchy is\nin the workspace, and `Me:` / `Base:` calls in classes whose parent chain is in\nthe workspace. A target whose category or script is not in the workspace at all\nis a separate warning, `unknown_script`, which is off by default because it is\nright only for a workspace that holds the whole system.",
       "exceptions": "Built-in object methods (such as `AddProperty`, `GetProperty`, `SetProperty`,\n`IsProperty`, `IsMethod`, `InvokeMethod`, `Serialize`, `GetMethods`,\n`GetProperties`, `ToJson`, `OverridePropertyHandlers`, `Invoke`,\n`GetDynamicFieldNames`, and the `_CallBuiltin*Property` handlers) and\n`Constructor` exist on every object. Dynamic properties/fields can be added at\nrun time and are not method calls. A script included into another script may\ncall procedures declared in the host script, and scripts or classes outside the\nlocal workspace cannot be resolved locally.",
       "examples": {
         "good": [
@@ -9416,25 +9428,26 @@
       "applies_to": [
         "sql_data_source"
       ],
-      "rule": "Reference SQL data-source parameters in the SQL body as `@name` placeholders, not `?name?` markers.",
-      "rationale": "The SQL body of a SQL data source references `:PARAMETERS` values as `@name`\nplaceholders whose names match the declarations. Write `@name` whatever the\ndatabase platform: the builder adapts placeholders to the backend. The\n`?name?` markers belong to SQL embedded in SSL strings (`SQLExecute`); they are\nnot substituted in a SQL data source.",
+      "rule": "Reference SQL data-source parameters in the SQL body as `@name` placeholders, not `?name?` or `:name` markers.",
+      "rationale": "The SQL body of a SQL data source references `:PARAMETERS` values as `@name`\nplaceholders whose names match the declarations. Write `@name` whatever the\ndatabase platform: the builder adapts placeholders to the backend. The\n`?name?` markers belong to SQL embedded in SSL strings (`SQLExecute`); they are\nnot substituted in a SQL data source. Neither is `:name`, which some databases\nuse for a bound value: the parameter it names gets no value.",
       "exceptions": "Placeholders inside quoted SQL literals are not substituted, in either form.",
       "examples": {
         "good": [
           {
             "lang": "ssl kind=ds",
-            "code": ":DSN := DATABASE;\n:PARAMETERS sStatus := \"A\";\n\nSELECT sampleid, status\nFROM sample\nWHERE status = @sStatus\n"
+            "code": ":DSN := DATABASE;\n:PARAMETERS sStatus := \"A\", sOwner := \"\";\n\nSELECT sampleid, status\nFROM sample\nWHERE status = @sStatus\n  AND owner = @sOwner\n"
           }
         ],
         "bad": [
           {
             "lang": "ssl kind=ds",
-            "code": ":DSN := DATABASE;\n:PARAMETERS sStatus := \"A\";\n\nSELECT sampleid, status\nFROM sample\nWHERE status = ?sStatus?\n"
+            "code": ":DSN := DATABASE;\n:PARAMETERS sStatus := \"A\", sOwner := \"\";\n\nSELECT sampleid, status\nFROM sample\nWHERE status = ?sStatus?\n  AND owner = :sOwner\n"
           }
         ]
       },
       "enforced_by": [
-        "lsp:diag.datasource_sql_question_placeholder"
+        "lsp:diag.datasource_sql_question_placeholder",
+        "lsp:diag.datasource_sql_colon_placeholder"
       ],
       "categories": [
         "data-sources"
@@ -10120,6 +10133,7 @@
         ]
       },
       "enforced_by": [
+        "lsp:diag.sql_values_misplaced",
         "reviewer"
       ],
       "categories": [
@@ -10264,6 +10278,7 @@
         ]
       },
       "enforced_by": [
+        "lsp:diag.sql_values_misplaced",
         "reviewer"
       ],
       "categories": [

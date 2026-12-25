@@ -94,6 +94,22 @@ UTF-8 BOMs and bare-CR line endings, `.NOT.` on signed numbers before
 comparisons, non-integer/inline zero array indices, bracket-delimited
 `Branch()` targets, and `:BEGININLINECODE` body isolation.
 
+Between v0.36.0 and v0.39.0, three new error codes can make `valid` false.
+`sql_values_misplaced` reports an array literal in an argument of a SQL
+function that takes a string or a boolean, or as the field list `LSelect` does
+not implement: `RunSQL(sSQL, {sId})` passes the values as the connection name,
+and the message gives the form that works, `RunSQL(sSQL,, {...})`. An array held
+in a variable is not reported. `bare_keyword_statement` reports `EXITFOR;`,
+`EXITWHILE;`, `EXITCASE;`, `LOOP;` or `RETURN;` without the colon, in a
+`:BEGININLINECODE` body too; `undeclared_variable` no longer reports the same
+word. `datasource_sql_colon_placeholder` reports `:name` in the body of a SQL
+data source whose header has a parameter of that name, also glued to a keyword
+(`LIKE:sName`); the form is `@name`. Two existing codes have better messages:
+`bare_logical_operator` gives one finding for `:AND.` and `:OR.`, and
+`comment_text_after_terminator` says to remove the `*/` of `/* text; */`, not
+the `;`. `unknown_script` is a new warning that needs a workspace and is off by
+default, so `ssl_diagnose` does not report it.
+
 `ssl_format` formats whole files. On legacy SSL that is not a small
 change — in measurements on real files, most changed under the formatter
 and most had more than half their lines rewritten — so agents are told to
@@ -128,6 +144,10 @@ multi-line comment line breaks normalize to LF; and UTF-8 BOMs and bare-CR line
 endings are handled cleanly. CLI `--indent-size` (1–8) and `--max-line-length`
 (0–200) exit 2 outside their documented ranges.
 
+From v0.38.0 the formatter leaves the `*/` of `/* text; */` where it is.
+Earlier versions split it into `* /` on a line of its own and indented the next
+statement. The `*/` still has to go: `ssl_diagnose` reports it.
+
 Both tools follow the starlims-lsp CLI contract that v0.25.0 wrote down.
 A file argument is passed after `--`, so a path that starts with a dash is
 still read as a path. Exit 2 means the call itself was wrong (an unknown
@@ -147,7 +167,7 @@ The `ssl_diagnose` and `ssl_format` tools require the `starlims-lsp` binary
 in `bin/lsp/` (gitignored — binaries are not tracked in this repository).
 `bun run fetch-lsp` downloads the release pinned in `lsp-version.json` for
 the current platform; add `--all` for every platform, or pass a tag
-(`bun run fetch-lsp v0.36.0`) to fetch that version and move the pin.
+(`bun run fetch-lsp v0.39.0`) to fetch that version and move the pin.
 Maintainers with a sibling `starlims-lsp` checkout can build instead with
 `bun run bundle-lsp` (requires Go), or `bun run bundle-lsp --copy` to copy
 already-built binaries.

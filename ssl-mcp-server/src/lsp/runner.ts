@@ -171,6 +171,14 @@ export type SslInput = ({ code: string } | { file: string }) & {
  * multi-line comment lacking ';' swallows the next statement.
  * unknown_procedure (also v0.36.0, warning) is editor/workspace-only and
  * does not run under single-file --validate.
+ * Between v0.36.0 and v0.39.0 three more error codes can flip `valid`:
+ * sql_values_misplaced (v0.37.0, an array literal in an argument of a SQL
+ * function that takes a string or a boolean, or as the field list LSelect
+ * does not implement), bare_keyword_statement (v0.37.0, EXITFOR;,
+ * EXITWHILE;, EXITCASE;, LOOP; or RETURN; without the colon) and
+ * datasource_sql_colon_placeholder (v0.38.0, :name for a header parameter
+ * in the body of a SQL data source). unknown_script (v0.37.0, warning) is
+ * off by default and needs a workspace, so --validate does not report it.
  * hungarian_type_mismatch reports a name whose prefix promises one type
  * over an expression producing another. --strict adds the three checks
  * an editor withholds because a human mid-edit has names that are
@@ -233,6 +241,9 @@ function isDataSourcePath(file: string): boolean {
  * strings untouched). `:BEGININLINECODE` bodies are preserved byte-for-byte
  * like `:REGION` bodies, and UTF-8 BOMs and bare-CR line endings are handled
  * without corrupting layout.
+ *
+ * Since v0.38.0 the closer of a `/* text; *\/` comment stays where it is
+ * written; it was split into `* /` on a line of its own.
  */
 export async function formatSsl(input: SslInput): Promise<LspRunResult> {
   const dsFlag = input.isDataSource ? ["--ds"] : [];

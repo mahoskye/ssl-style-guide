@@ -12,6 +12,36 @@ Entries before this file existed are reconstructed from the release commits.
 
 ## [Unreleased]
 
+### Changed
+- The MCP server pins starlims-lsp v0.39.0.
+  - `ssl_diagnose` makes `valid` false for three new error codes:
+    `sql_values_misplaced` (an array literal in an argument of a SQL function
+    that takes a string or a boolean, or as the field list `LSelect` does not
+    implement), `bare_keyword_statement` (`EXITFOR;`, `EXITWHILE;`,
+    `EXITCASE;`, `LOOP;` or `RETURN;` without the colon, in
+    `:BEGININLINECODE` bodies too) and `datasource_sql_colon_placeholder`
+    (`:name` for a header parameter in the body of a SQL data source, also
+    glued to a keyword as in `LIKE:sName`).
+  - `bare_logical_operator` gives one finding for `:AND.` and `:OR.`, and
+    `comment_text_after_terminator` says to remove the `*/` of
+    `/* text; */`, not the `;`. Errors that only the `*/` caused are gone.
+  - `ssl_format` leaves that `*/` where it is. It was split into `* /` on a
+    line of its own.
+- `sqlexecute_no_values_array` and `sql_positional_placeholders` are now also
+  enforced by `lsp:diag.sql_values_misplaced`. Review still covers an array
+  held in a variable, which the LSP does not report.
+- `datasource_sql_at_name_placeholders` is now also enforced by
+  `lsp:diag.datasource_sql_colon_placeholder`, and its text and examples name
+  `:name` as a wrong form beside `?name?`. The schema comment on
+  `body_parameters.syntax`, the agent guide and the `ssl-new-datasource` skill
+  say the same.
+- `keywords_colon_prefixed` now also names `EXITFOR`, `EXITWHILE`, `EXITCASE`,
+  `LOOP` and `RETURN` without the colon, enforced by
+  `lsp:diag.bare_keyword_statement`. The machine foundation's "SSL Does Not
+  Have" list follows. Review still covers the block keywords.
+- `unknown_procedure` mentions `unknown_script`, the opt-in editor warning for
+  a target whose category or script is not in the workspace.
+
 ## Schema 1.12.0, MCP 1.19.0 — 2026-12-22
 
 ### Added

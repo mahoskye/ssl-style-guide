@@ -36,7 +36,9 @@ the language server checks same-file `DoProc("Name")` calls, three-part
 `ExecFunction("Category.Script.Proc")` / `DoProc(...)` calls whose target script
 is in the workspace, `oObj:Method()` calls whose variable's class hierarchy is
 in the workspace, and `Me:` / `Base:` calls in classes whose parent chain is in
-the workspace.
+the workspace. A target whose category or script is not in the workspace at all
+is a separate warning, `unknown_script`, which is off by default because it is
+right only for a workspace that holds the whole system.
 
 ## Exceptions
 

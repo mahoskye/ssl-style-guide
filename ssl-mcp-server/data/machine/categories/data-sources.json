@@ -12,7 +12,7 @@
     "Data source files use inline :PARAMETERS defaults with := instead of separate :DEFAULT statements.",
     "Give every data-source parameter an inline := default; a parameter without one makes the data source fail when it runs.",
     "Declare all SQL data-source parameters in a single :PARAMETERS statement; a second :PARAMETERS statement declares nothing and is sent to the database as SQL.",
-    "Reference SQL data-source parameters in the SQL body as @name placeholders, not ?name? markers.",
+    "Reference SQL data-source parameters in the SQL body as @name placeholders, not ?name? or :name markers.",
     "Use SQL comment syntax (-- and /* ... */) in SQL data-source bodies, not the SSL comment form.",
     "SQL data-source builder directives (:DSN, :TABLENAME, :NULLASBLANK, :INVARIANTDATECOLUMNS) are preprocessed before compilation and are not normal SSL keywords; do not flag them as unknown keywords.",
     "Write each SQL data-source builder directive (:DSN, :TABLENAME, :NULLASBLANK) once with := and a single-word value (for example :NULLASBLANK := true;, not .T.) ending in ;; malformed or duplicate directives are left in the SQL and fail execution.",

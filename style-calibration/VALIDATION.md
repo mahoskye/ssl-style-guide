@@ -24,9 +24,9 @@ The source fix in the sibling LSP excludes qualified members while preserving
 bare-global diagnostics, their ranges, and severity.
 
 Validation used a locally rebuilt binary containing that fix. The fix shipped
-in starlims-lsp v0.25.0, so the binary the MCP server pins (v0.36.0) no
+in starlims-lsp v0.25.0, so the binary the MCP server pins (v0.39.0) no
 longer reports those false positives. All 12 frozen SHA-256 drafts continue to
-pass strict `--validate --info --hungarian-types --strict` on v0.36.0 with zero
+pass strict `--validate --info --hungarian-types --strict` on v0.39.0 with zero
 errors and zero warnings; note that `check_calibration.py`'s `--format --check`
 step expects the pre-`blankLinesBetweenSections` formatter baseline recorded in
 `INITIAL-MANIFEST.json` (the drafts are immutable historical snapshots).
@@ -36,7 +36,7 @@ Reproduce the local check from the style-guide repository root:
 # Against the historical formatter baseline cached in .calibration-cache/:
 python3 tools/check_calibration.py --lsp .calibration-cache/starlims-lsp
 
-# Static validation check against the pinned v0.36.0 binary:
+# Static validation check against the pinned v0.39.0 binary:
 ssl-mcp-server/bin/lsp/starlims-lsp-linux-amd64 --validate --info --hungarian-types --strict style-calibration/pilot/*/draft/*
 
 # Python measurement and revision tests:

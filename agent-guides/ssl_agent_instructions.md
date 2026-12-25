@@ -675,7 +675,7 @@ FROM sample
 WHERE status = @sStatus
 ```
 
-The SQL body references `:PARAMETERS` values as `@name` placeholders (not the `?name?` style used for SQL embedded in SSL strings). Write `@name` regardless of database platform — the preprocessor adapts placeholders to the backend. A `@name` with no matching `:PARAMETERS` declaration is not substituted and fails when the query executes; a declared parameter never referenced in the body is harmless.
+The SQL body references `:PARAMETERS` values as `@name` placeholders (not the `?name?` style used for SQL embedded in SSL strings, nor the `:name` style of some databases). Write `@name` regardless of database platform — the preprocessor adapts placeholders to the backend. A `@name` with no matching `:PARAMETERS` declaration is not substituted and fails when the query executes; a declared parameter never referenced in the body is harmless.
 
 The SQL body uses SQL comment syntax — `--` to end of line and `/* ... */` terminated by `*/` — not the SSL comment form. Semicolons inside SQL comments and quoted SQL literals are plain content. Comments may appear anywhere, including a banner before the directives. The SQL body must follow the `:PARAMETERS` block when one is present; SQL text placed before `:PARAMETERS` is discarded during preprocessing.
 
@@ -720,7 +720,7 @@ Use `GetDSParameters(sDsName)` to get a data source's parameter names in declara
 - A data source that takes no parameters leaves the `:PARAMETERS` line out; an empty `:PARAMETERS;` is an error.
 - Declare all SQL data-source parameters in a single `:PARAMETERS` statement; a second `:PARAMETERS` statement declares nothing and is sent to the database as SQL.
 - Do not apply normal script `:PARAMETERS`/`:DEFAULT` layout to data-source files.
-- Reference SQL data-source parameters in the SQL body as `@name` placeholders, not `?name?` markers.
+- Reference SQL data-source parameters in the SQL body as `@name` placeholders, not `?name?` or `:name` markers.
 - Declare every `@name` placeholder of a SQL data-source body in `:PARAMETERS`; an undeclared one is not substituted and fails when the query executes.
 - Use SQL comment syntax (`--` and `/* ... */`) in SQL data-source bodies, not the SSL comment form.
 - In a SQL data source, a semicolon only ends a builder directive or `:PARAMETERS`; the body runs as one SQL command, so any other semicolon outside a comment or string literal is misplaced.

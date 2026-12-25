@@ -94,10 +94,12 @@ these is an error — never invent them:
   form (`[text]`), never an array constructor.
 - `NULL`: the absent-value literal is `NIL` (and the boolean literals are
   `.T.` and `.F.`).
-- Bare `If`/`Else`/`EndIf`/`While`/`EndWhile` keywords: SSL keywords are
-  colon-prefixed uppercase only
-  (`:IF`/`:ELSE`/`:ENDIF`/`:WHILE`/`:ENDWHILE`) — a bare form is an
-  identifier, not a keyword.
+- Bare `If`/`Else`/`EndIf`/`While`/`EndWhile` and
+  `EXITFOR`/`EXITWHILE`/`EXITCASE`/`LOOP`/`RETURN` keywords: SSL keywords
+  are colon-prefixed uppercase only
+  (`:IF`/`:ELSE`/`:ENDIF`/`:WHILE`/`:ENDWHILE`,
+  `:EXITFOR`/`:EXITWHILE`/`:EXITCASE`/`:LOOP`/`:RETURN`) — a bare form is
+  an identifier, not a keyword.
 - The C ternary `cond ? a : b`: use `IIf(bCondition, vTrue, vFalse)`
   (exactly three arguments; both branches are evaluated).
 - A values array on `SQLExecute`: `SQLExecute(sSql, {args})` passes the
