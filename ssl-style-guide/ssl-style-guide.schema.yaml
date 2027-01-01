@@ -1557,6 +1557,8 @@ ssl_style_guide:
       script_size_review:
         max_code_lines: 400
         max_local_procedures: 12
+        procedure_count_exempt:
+          - "*Tests"
       script_size_ceiling:
         max_script_bytes: 51200
       require_else_for_if: false

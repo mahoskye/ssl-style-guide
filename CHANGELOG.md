@@ -13,6 +13,11 @@ Entries before this file existed are reconstructed from the release commits.
 ## [Unreleased]
 
 ### Changed
+- `script_size_review` no longer counts the procedures of a script of unit
+  tests (`<UnitName>Tests`), which has one for each case. The 400-line target
+  and the 50 KB ceiling still apply to it. The schema names the exemption in
+  `lints.style_rules.script_size_review.procedure_count_exempt`. starlims-lsp
+  v0.39.0 still reports such a script.
 - The MCP server pins starlims-lsp v0.39.0.
   - `ssl_diagnose` makes `valid` false for three new error codes:
     `sql_values_misplaced` (an array literal in an argument of a SQL function

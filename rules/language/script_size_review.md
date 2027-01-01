@@ -9,7 +9,8 @@ applies_to: [server_script]
 rule: >-
   Aim for server scripts of about 400 code lines; past 400 code lines or 12
   local procedures, check its responsibilities and move each one that stands
-  alone into its own script.
+  alone into its own script. The procedure count does not apply to a script of
+  unit tests (`<UnitName>Tests`).
 categories: [module-structure]
 related_elements: [REGION, DoProc, ExecFunction]
 enforced_by: [lsp:diag.script_size_review]
@@ -19,6 +20,7 @@ schema:
     value:
       max_code_lines: 400
       max_local_procedures: 12
+      procedure_count_exempt: ["*Tests"]
 verification:
   basis: observed
   note: >-
@@ -41,7 +43,10 @@ verification:
     would bury the point. Revised 2026-10-22 under program decision 0006:
     the 400-line target replaces the 200-line ideal, splitting a
     responsibility out no longer waits for reuse, and the hard limit is
-    script_size_ceiling.
+    script_size_ceiling. Revised 2027-01-01 by the maintainer's decision:
+    scripts of unit tests are exempt from the procedure count, and from
+    nothing else. starlims-lsp v0.39.0 does not know the exemption yet and
+    still reports them; ignore the note there when only the count is over.
 ---
 
 ## Rationale
@@ -65,6 +70,11 @@ own script costs one `ExecFunction` per call, which is small once both
 scripts are loaded, against a smaller unit to load, recompile and read.
 
 ## Exceptions
+
+A script of unit tests, named `<UnitName>Tests`, may have more than 12 local
+procedures. It has one small procedure for each case, so the count grows with
+what is tested and not with what the script is responsible for. The 400-line
+target still applies to it, and so does `script_size_ceiling`.
 
 The 400-line target is a target; `script_size_ceiling` sets the limit. Split by
 responsibility, not by line count: do not scatter one flow across many tiny
