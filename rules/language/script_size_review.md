@@ -45,8 +45,10 @@ verification:
     responsibility out no longer waits for reuse, and the hard limit is
     script_size_ceiling. Revised 2027-01-01 by the maintainer's decision:
     scripts of unit tests are exempt from the procedure count, and from
-    nothing else. starlims-lsp v0.39.0 does not know the exemption yet and
-    still reports them; ignore the note there when only the count is over.
+    nothing else. starlims-lsp applies the exemption from v0.40.0, by the
+    file's name, so it needs a path: text passed without one (`--stdin`, or
+    `code` in `ssl_diagnose`) still gets the procedure count, and a note there
+    with only the count over can be ignored.
 ---
 
 ## Rationale

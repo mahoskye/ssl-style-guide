@@ -16,17 +16,21 @@ Entries before this file existed are reconstructed from the release commits.
 - `script_size_review` no longer counts the procedures of a script of unit
   tests (`<UnitName>Tests`), which has one for each case. The 400-line target
   and the 50 KB ceiling still apply to it. The schema names the exemption in
-  `lints.style_rules.script_size_review.procedure_count_exempt`. starlims-lsp
-  v0.39.0 still reports such a script.
-- The MCP server pins starlims-lsp v0.39.0.
-  - `ssl_diagnose` makes `valid` false for three new error codes:
+  `lints.style_rules.script_size_review.procedure_count_exempt`. The pinned
+  starlims-lsp applies it by the file's name, so `ssl_diagnose` needs `file`:
+  text passed as `code` still gets the procedure count.
+- The MCP server pins starlims-lsp v0.40.1.
+  - `ssl_diagnose` makes `valid` false for four new error codes:
     `sql_values_misplaced` (an array literal in an argument of a SQL function
     that takes a string or a boolean, or as the field list `LSelect` does not
     implement), `bare_keyword_statement` (`EXITFOR;`, `EXITWHILE;`,
     `EXITCASE;`, `LOOP;` or `RETURN;` without the colon, in
-    `:BEGININLINECODE` bodies too) and `datasource_sql_colon_placeholder`
+    `:BEGININLINECODE` bodies too), `datasource_sql_colon_placeholder`
     (`:name` for a header parameter in the body of a SQL data source, also
-    glued to a keyword as in `LIKE:sName`).
+    glued to a keyword as in `LIKE:sName`) and
+    `datasource_sql_unclosed_comment` (a comment closed with `;` above the SQL
+    of a data source with no header line). The SQL below such a comment is
+    checked in the same pass.
   - `bare_logical_operator` gives one finding for `:AND.` and `:OR.`, and
     `comment_text_after_terminator` says to remove the `*/` of
     `/* text; */`, not the `;`. Errors that only the `*/` caused are gone.
@@ -40,6 +44,11 @@ Entries before this file existed are reconstructed from the release commits.
   `:name` as a wrong form beside `?name?`. The schema comment on
   `body_parameters.syntax`, the agent guide and the `ssl-new-datasource` skill
   say the same.
+- `datasource_sql_comment_syntax` is now also enforced by
+  `lsp:diag.datasource_sql_unclosed_comment`. Review still covers the SSL
+  comment form under a header and inside the SQL, which the LSP does not report.
+- `declare_before_use` mentions `undeclared_assignment`, the opt-in LSP
+  warning for a name that is assigned and declared nowhere.
 - `keywords_colon_prefixed` now also names `EXITFOR`, `EXITWHILE`, `EXITCASE`,
   `LOOP` and `RETURN` without the colon, enforced by
   `lsp:diag.bare_keyword_statement`. The machine foundation's "SSL Does Not

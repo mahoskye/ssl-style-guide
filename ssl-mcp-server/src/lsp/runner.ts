@@ -179,6 +179,13 @@ export type SslInput = ({ code: string } | { file: string }) & {
  * datasource_sql_colon_placeholder (v0.38.0, :name for a header parameter
  * in the body of a SQL data source). unknown_script (v0.37.0, warning) is
  * off by default and needs a workspace, so --validate does not report it.
+ * From v0.40.0 datasource_sql_unclosed_comment can flip `valid` too: a
+ * comment closed with ';' above the SQL of a data source with no header
+ * line. From v0.40.1 the SQL below it is checked in the same pass.
+ * script_size_review leaves the procedures of a <UnitName>Tests script
+ * uncounted, by the file's name, so inline code still gets the count.
+ * undeclared_assignment and variable_never_set (v0.40.0, warnings) are
+ * settings of the language server only; no CLI flag turns them on.
  * hungarian_type_mismatch reports a name whose prefix promises one type
  * over an expression producing another. --strict adds the three checks
  * an editor withholds because a human mid-edit has names that are

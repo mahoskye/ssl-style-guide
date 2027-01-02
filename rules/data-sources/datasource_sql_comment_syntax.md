@@ -11,7 +11,7 @@ rule: >-
   the SSL comment form.
 categories: [data-sources]
 machine: { list: must_follow }
-enforced_by: [reviewer]
+enforced_by: [lsp:diag.datasource_sql_unclosed_comment, reviewer]
 schema:
   - path: module_structure.data_source_modules.file_types.sql_data_source.comments.syntax
     form: value
@@ -21,7 +21,13 @@ verification:
   note: >-
     Kept from the data-sources pack. Matches the schema's sql_data_source
     comments entry, the agent guide and the ssl-new-datasource skill (#50).
-issues: ["#50"]
+    From v0.40.0, starlims-lsp reports a comment closed with `;` above the SQL
+    of a data source that has no builder directive and no `:PARAMETERS`, as
+    datasource_sql_unclosed_comment (error). It does not report the SSL form
+    under such a header, inside the SQL, or where a `*/` follows further down,
+    so a reviewer checks those, and the Bad example with a header is shown as
+    text.
+issues: ["#50", "#155"]
 ---
 
 ## Rationale
@@ -57,6 +63,13 @@ WHERE status = @sStatus
 ### Bad
 
 ```ssl kind=ds
+/* DATA SOURCE: SampleList (SQL);
+SELECT sampleid, status
+FROM sample
+WHERE status = 'A'
+```
+
+```text
 /* DATA SOURCE: SampleList (SQL);
 :DSN := DATABASE;
 :PARAMETERS sStatus := "A";

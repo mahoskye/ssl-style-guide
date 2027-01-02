@@ -1948,7 +1948,7 @@
         "ssl_data_source"
       ],
       "rule": "Declare variables before use with `:DECLARE`.",
-      "rationale": "An undeclared name is looked up in the callers' scopes and then among the\npublic variables. A write to it can change a caller's variable, and a typo in\na read goes unnoticed.",
+      "rationale": "An undeclared name is looked up in the callers' scopes and then among the\npublic variables. A write to it can change a caller's variable, and a typo in\na read goes unnoticed.\n\n`undeclared_variable` reports a name that is read and never given a value\nbefore. A name that is assigned and declared nowhere is a separate warning,\n`undeclared_assignment`, which is a language server setting\n(`ssl.diagnostics.undeclaredAssignments`) and off by default, so\n`ssl_diagnose` does not report it.",
       "exceptions": "Predefined installation globals such as `CRLF` are read without a\ndeclaration; declaring one hides it.",
       "examples": {
         "good": [
@@ -9534,11 +9534,16 @@
         "bad": [
           {
             "lang": "ssl kind=ds",
+            "code": "/* DATA SOURCE: SampleList (SQL);\nSELECT sampleid, status\nFROM sample\nWHERE status = 'A'\n"
+          },
+          {
+            "lang": "text",
             "code": "/* DATA SOURCE: SampleList (SQL);\n:DSN := DATABASE;\n:PARAMETERS sStatus := \"A\";\n\nSELECT sampleid, status\nFROM sample\nWHERE status = @sStatus\n"
           }
         ]
       },
       "enforced_by": [
+        "lsp:diag.datasource_sql_unclosed_comment",
         "reviewer"
       ],
       "categories": [
@@ -9550,7 +9555,8 @@
       ],
       "aliases": [],
       "issues": [
-        "#50"
+        "#50",
+        "#155"
       ],
       "source": "rules/data-sources/datasource_sql_comment_syntax.md"
     },
