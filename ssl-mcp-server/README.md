@@ -110,6 +110,19 @@ data source whose header has a parameter of that name, also glued to a keyword
 the `;`. `unknown_script` is a new warning that needs a workspace and is off by
 default, so `ssl_diagnose` does not report it.
 
+From v0.40.0, one more error code can make `valid` false.
+`datasource_sql_unclosed_comment` reports a comment closed with `;`, as in SSL,
+above the SQL of a data source that has no builder directive and no
+`:PARAMETERS`: the comment never ends, so the database reads the SQL as part of
+it. Close it with `*/`. Such a file was checked as SSL before, so most were
+invalid already, with errors that did not name the cause. From v0.40.1 the SQL
+below the comment is checked in the same pass, so a `;` after it is reported
+too (`datasource_sql_semicolon`). `script_size_review` no longer counts the
+procedures of a script of unit tests (`<UnitName>Tests`). It knows one by the
+file's name, so pass `file`: text passed as `code` still gets the count. Two new
+warnings, `undeclared_assignment` and `variable_never_set`, are language server settings
+that are off by default, so `ssl_diagnose` does not report them.
+
 `ssl_format` formats whole files. On legacy SSL that is not a small
 change — in measurements on real files, most changed under the formatter
 and most had more than half their lines rewritten — so agents are told to
@@ -167,7 +180,7 @@ The `ssl_diagnose` and `ssl_format` tools require the `starlims-lsp` binary
 in `bin/lsp/` (gitignored — binaries are not tracked in this repository).
 `bun run fetch-lsp` downloads the release pinned in `lsp-version.json` for
 the current platform; add `--all` for every platform, or pass a tag
-(`bun run fetch-lsp v0.39.0`) to fetch that version and move the pin.
+(`bun run fetch-lsp v0.40.1`) to fetch that version and move the pin.
 Maintainers with a sibling `starlims-lsp` checkout can build instead with
 `bun run bundle-lsp` (requires Go), or `bun run bundle-lsp --copy` to copy
 already-built binaries.
